@@ -7,6 +7,8 @@
   <meta name="theme-color" content="#4f2bd8">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Zip">
+  <!-- PWA: permite instalar o jogo na tela inicial -->
+  <link rel="manifest" href="/manifest.webmanifest">
   <link rel="apple-touch-icon" href="data:image/png;base64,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">
   <style>
 :root {
@@ -886,6 +888,7 @@ const boardName = ({ level, seed }) =>
 
 function newMission(seed = newSeed(), fromLink = false) {
   puzzle = generatePuzzle(rollLevel(mode), seed);
+  requestStartToken(puzzle);
   shared = fromLink;
   rankPeriod = isDaily(seed) ? 'today' : shared ? 'board' : 'all';
   path = [];
@@ -1119,6 +1122,35 @@ $('share-copy').addEventListener('click', () => {
   copy(shareText, $('share-copy'));
 });
 
+// ---- Ranking mais difícil de fraudar (sem contas) ----
+// Ao abrir um tabuleiro, pedimos ao servidor um "comprovante de início": um texto assinado
+// com a hora do servidor. No fim da partida ele volta junto com o caminho percorrido,
+// e o servidor confere se o caminho resolve o tabuleiro e se o tempo informado não é
+// maior que o tempo que passou desde o início.
+// Sem internet o comprovante não chega; aí tentamos de novo quando a conexão voltar,
+// mas só enquanto a partida ainda não terminou (depois disso ele não provaria nada).
+let startProof = null;
+
+async function requestStartToken(board) {
+  const proof = { level: board.level, seed: board.seed, token: null };
+  startProof = proof;
+  if (!proof.seed || !navigator.onLine) return;
+  try {
+    const query = new URLSearchParams({ level: proof.level, seed: proof.seed });
+    const response = await fetch(`${API_BASE}api/start?${query}`, { signal: AbortSignal.timeout?.(4000) });
+    if (!response.ok) return;
+    const data = await response.json();
+    // só vale se o jogador ainda está no mesmo tabuleiro
+    if (startProof === proof && typeof data?.token === 'string') proof.token = data.token;
+  } catch {
+    // sem conexão: o evento "online" tenta de novo
+  }
+}
+
+window.addEventListener('online', () => {
+  if (startProof && !startProof.token && !finished) requestStartToken(startProof);
+});
+
 const inviteText = () => [`Entre no meu grupo do Zip: ${room}`, gameLink({ sala: room })].filter(Boolean).join('\n');
 
 function showGroup() {
@@ -1153,6 +1185,11 @@ $('group-form').addEventListener('submit', (event) => {
 
 async function flushPending() {
   for (const entry of store.scores('pending')) {
+    // partidas salvas antes desta atualização não têm o caminho e seriam recusadas: ficam só no aparelho
+    if (!Array.isArray(entry.path)) {
+      store.set('pending', store.scores('pending').filter((e) => e.id !== entry.id));
+      continue;
+    }
     const response = await fetch(`${API_BASE}api/ranking`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -1181,6 +1218,11 @@ function win() {
 
   const result = { mode, level: puzzle.level, time, hints, backtracked };
   const entry = { id: newId(), playerId, name, mode, level: puzzle.level, time, hints, seed: puzzle.seed, ...(shared && { board: true }), ...(room && { room }) };
+  // caminho percorrido e comprovante de início, para o servidor conferir a partida
+  if (startProof && startProof.seed === puzzle.seed && startProof.level === puzzle.level) {
+    entry.path = [...path];
+    if (startProof.token) entry.token = startProof.token;
+  }
   recent.push(entry);
   prepareShare(entry);
   store.set('scores', [...store.scores('scores'), entry].slice(-300));
@@ -1494,6 +1536,11 @@ function start() {
 }
 
 start();
+// PWA: registra o service worker, que guarda o jogo para abrir sem internet.
+// Só funciona em http/https; aberto como arquivo local (file://), o navegador não permite.
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+  window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
+}
 if (name) $('player').textContent = `👤 ${name}`;
 sync().catch(() => {});
 if (!name) askName();
