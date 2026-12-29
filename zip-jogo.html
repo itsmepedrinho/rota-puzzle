@@ -29,13 +29,13 @@ body {
   display: flex;
   flex-direction: column;
   gap: 10px;
-  padding: max(10px, env(safe-area-inset-top)) 12px max(8px, env(safe-area-inset-bottom));
+  padding: max(8px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left));
   background: var(--bg);
   color: var(--ink);
   font: 16px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 }
 
-header, .status { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+header, .status { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
 h1 { margin: 0; font-size: 1.8rem; color: var(--brand); }
 h1 span { color: var(--accent); }
 h2 { margin: 0 0 4px; }
@@ -47,12 +47,18 @@ button {
   background: var(--card);
   border: 1px solid var(--line);
   border-radius: 12px;
-  padding: 10px 12px;
+  min-height: 44px;
+  padding: 8px 12px;
   cursor: pointer;
   touch-action: manipulation;
 }
 button:disabled { opacity: .45; cursor: default; }
 button.primary { background: var(--brand); border-color: var(--brand); color: #fff; }
+
+#player { min-width: 44px; }
+#pause { display: flex; align-items: center; gap: 6px; padding: 0 10px; }
+#pause:disabled { opacity: 1; }
+#pause:disabled > [aria-hidden] { opacity: .3; }
 
 .chip {
   background: var(--card);
@@ -67,18 +73,18 @@ button.primary { background: var(--brand); border-color: var(--brand); color: #f
 }
 
 nav, .segmented { display: flex; gap: 4px; background: var(--line); padding: 4px; border-radius: 14px; }
-nav button, .segmented button { flex: 1; min-width: 0; border: 0; background: transparent; padding: 8px 2px; font-size: .9rem; }
+nav button, .segmented button { flex: 1 1 auto; min-width: 44px; border: 0; background: transparent; padding: 4px 2px; font-size: clamp(.75rem, 3.6vw, .9rem); }
 nav button.active { background: var(--card); color: var(--brand); }
 .segmented button.active { background: var(--brand); color: #fff; }
 
 main { flex: 1; }
 section { display: flex; flex-direction: column; gap: 10px; }
-#timer { font-size: 1.7rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+#timer { font-size: 1.5rem; font-weight: 700; font-variant-numeric: tabular-nums; }
 .status .chip { flex: 1; text-align: center; max-width: none; }
 
 .board-wrap {
   position: relative;
-  width: min(100%, max(260px, calc(100dvh - 370px)));
+  width: min(100%, max(260px, calc(100dvh - 320px)));
   aspect-ratio: 1;
   margin: 0 auto;
 }
@@ -102,19 +108,25 @@ section { display: flex; flex-direction: column; gap: 10px; }
 #board .wall { stroke: var(--ink); stroke-width: 12; stroke-linecap: round; }
 #board .dot { fill: var(--ink); stroke: #fff; stroke-width: 4; }
 #board .dot.done { fill: var(--accent); }
+#board .dot.done + text { fill: var(--ink); }
 #board text { fill: #fff; font-weight: 700; font-size: 34px; text-anchor: middle; dominant-baseline: central; pointer-events: none; }
 #board .head { fill: none; stroke: var(--accent); stroke-width: 7; }
 
-.win { position: absolute; inset: 0; display: grid; place-items: center; background: rgb(29 23 64 / .6); border-radius: 16px; text-align: center; }
-.win > div { background: var(--card); border-radius: 16px; padding: 14px 20px; display: flex; flex-direction: column; gap: 6px; max-width: 92%; }
+.overlay, .win { position: absolute; inset: 0; border-radius: 16px; text-align: center; }
+.overlay { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; background: var(--card); font-weight: 700; }
+.win { display: flex; align-items: center; justify-content: center; background: rgb(29 23 64 / .6); }
+.win .card { background: var(--card); border-radius: 16px; padding: 10px 12px; display: flex; flex-direction: column; gap: 4px; width: 94%; max-height: 98%; }
 .win p { margin: 0; }
-.win-title { font-weight: 700; font-size: 1.15rem; }
-.win-time { font-size: 2.2rem; font-weight: 800; color: var(--brand); }
+.win-title { font-weight: 700; font-size: 1.1rem; }
+.win-time { font-size: 1.9rem; line-height: 1.2; font-weight: 800; color: var(--brand); }
+#win-trophies { margin: 0; padding: 0; list-style: none; overflow-y: auto; min-height: 0; font-size: .8rem; }
+.win-buttons { display: flex; gap: 6px; }
+.win-buttons button { flex: 1; padding: 4px; font-size: .9rem; }
 
 #message { margin: 0; min-height: 1.4em; text-align: center; font-size: .9rem; color: var(--brand); }
 .actions { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
-.actions button { display: flex; flex-direction: column; align-items: center; padding: 6px 2px; }
-.actions span { font-size: .75rem; }
+.actions button { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 4px 2px; }
+.actions span { font-size: .75rem; line-height: 1.15; }
 .rules, .muted { margin: 0; color: var(--muted); font-size: .8rem; text-align: center; }
 
 #rank-list, #trophy-list { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; }
@@ -126,21 +138,37 @@ section { display: flex; flex-direction: column; gap: 10px; }
 .score { display: flex; flex-direction: column; align-items: center; }
 .score b { font-size: 2rem; color: #107c10; }
 #trophy-list .icon { font-size: 1.7rem; }
-#trophy-list li.locked { opacity: .55; }
+#trophy-list li.locked { background: #ebe9f5; }
+#trophy-list li.locked b, #trophy-list li.locked small, #trophy-list li.locked .g { color: #55507a; }
 #trophy-list li.locked .icon { filter: grayscale(1); }
 .g { font-weight: 800; color: #107c10; white-space: nowrap; }
 
 @media (max-width: 360px) {
-  .status { gap: 4px; }
-  .status .chip { padding: 4px 2px; font-size: .75rem; }
+  .status { gap: 3px; }
+  .status .chip { padding: 4px 0; font-size: .7rem; }
+  #pause { padding: 0 6px; }
+  #timer { font-size: 1.3rem; }
 }
 
-@media (max-height: 650px) {
-  body { gap: 6px; padding-top: max(6px, env(safe-area-inset-top)); }
-  section { gap: 6px; }
+@media (max-height: 700px) {
+  body { gap: 4px; }
+  section { gap: 4px; }
   h1 { font-size: 1.4rem; line-height: 1.2; }
-  nav button, .segmented button { padding: 4px 2px; }
-  #timer { font-size: 1.4rem; }
+}
+
+@media (orientation: landscape) and (max-height: 500px) {
+  body { max-width: 900px; display: grid; grid-template-columns: auto 1fr; align-content: start; gap: 4px 12px; }
+  header { gap: 12px; }
+  main, footer { grid-column: 1 / -1; }
+  #view-game {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-rows: repeat(4, auto) 1fr;
+    gap: 4px 12px;
+    align-items: start;
+  }
+  #view-game > * { grid-column: 2; }
+  #view-game > .board-wrap { grid-column: 1; grid-row: 1 / span 5; width: calc(100dvh - 68px); min-width: 230px; margin: 0; }
 }
 
 footer { text-align: center; font-size: .75rem; }
@@ -149,7 +177,8 @@ footer a { color: var(--muted); }
 #toast {
   position: fixed;
   left: 50%;
-  bottom: 18px;
+  top: calc(env(safe-area-inset-top) + 56px);
+  z-index: 1;
   width: min(360px, calc(100% - 24px));
   display: flex;
   align-items: center;
@@ -159,7 +188,7 @@ footer a { color: var(--muted); }
   background: #1c1c1c;
   color: #fff;
   box-shadow: 0 8px 30px rgb(0 0 0 / .35);
-  transform: translate(-50%, 160%);
+  transform: translate(-50%, -160%);
   visibility: hidden;
   transition: transform .4s, visibility .4s;
   pointer-events: none;
@@ -167,6 +196,13 @@ footer a { color: var(--muted); }
 #toast.show { transform: translate(-50%, 0); visibility: visible; }
 #toast .icon { display: grid; place-items: center; width: 46px; height: 46px; flex: none; border-radius: 50%; background: #107c10; font-size: 1.5rem; }
 #toast small { display: block; opacity: .75; }
+
+@media (orientation: landscape) and (max-height: 500px) {
+  .status .chip { padding: 4px 0; font-size: .75rem; }
+  #pause { padding: 0 8px; }
+  #timer { font-size: 1.2rem; }
+  #toast { left: 75%; top: calc(env(safe-area-inset-top) + 8px); width: min(320px, 46%); }
+}
 
 dialog { border: 0; border-radius: 18px; padding: 20px; width: min(340px, calc(100% - 24px)); color: var(--ink); }
 dialog::backdrop { background: rgb(29 23 64 / .65); }
@@ -191,25 +227,32 @@ input { font: inherit; padding: 12px; border-radius: 12px; border: 2px solid var
       <div class="segmented" id="modes"></div>
       <div class="status">
         <span id="level" class="chip"></span>
-        <span id="timer" role="timer">00:00</span>
+        <button type="button" id="pause" aria-label="Pausar" disabled><span aria-hidden="true">⏸</span><span id="timer" role="timer">00:00</span></button>
         <span id="count" class="chip"></span>
       </div>
       <div class="board-wrap">
         <svg id="board" role="img" aria-label="Tabuleiro do Zip"></svg>
+        <div id="paused" class="overlay" hidden>
+          <p>⏸ Jogo pausado</p>
+          <button type="button" id="resume" class="primary">Retomar</button>
+        </div>
         <div id="win" class="win" hidden>
-          <div>
+          <div class="card">
             <p class="win-title">🎉 Missão cumprida!</p>
             <p id="win-time" class="win-time"></p>
             <p id="win-info"></p>
-            <button type="button" id="next" class="primary">Próxima missão</button>
-            <button type="button" id="see-ranking">Ver ranking</button>
+            <ul id="win-trophies"></ul>
+            <div class="win-buttons">
+              <button type="button" id="next" class="primary">Próxima missão</button>
+              <button type="button" id="see-ranking">Ver ranking</button>
+            </div>
           </div>
         </div>
       </div>
       <p id="message" aria-live="polite"></p>
       <div class="actions">
         <button type="button" id="undo">↩️<span>Desfazer</span></button>
-        <button type="button" id="restart">🔄<span>Reiniciar</span></button>
+        <button type="button" id="restart">🔄<span>Limpar caminho</span></button>
         <button type="button" id="hint">💡<span>Dica</span></button>
         <button type="button" id="new">✨<span>Novo jogo</span></button>
       </div>
@@ -219,6 +262,7 @@ input { font: inherit; padding: 12px; border-radius: 12px; border: 2px solid var
     <section id="view-ranking" hidden>
       <div class="segmented" id="rank-modes"></div>
       <p id="rank-source" class="muted"></p>
+      <p class="muted">Partidas sem dica ficam acima das partidas com dica; dentro de cada grupo, vale o menor tempo.</p>
       <ol id="rank-list"></ol>
     </section>
 
@@ -238,14 +282,16 @@ input { font: inherit; padding: 12px; border-radius: 12px; border: 2px solid var
       <p class="muted">Seu nome aparece no ranking.</p>
       <input id="name-input" name="name" maxlength="20" autocomplete="nickname" placeholder="Seu nome" required>
       <button type="submit" class="primary">Jogar</button>
+      <button type="button" id="name-cancel" hidden>Cancelar</button>
     </form>
   </dialog>
 
   <script type="module">
+// `effort`: faixa de passos que a busca precisa para resolver; as faixas não se cruzam
 const LEVELS = {
-  facil: { label: 'Fácil', size: 5, numbers: 7, walls: 0 },
-  medio: { label: 'Médio', size: 6, numbers: 8, walls: 5 },
-  dificil: { label: 'Difícil', size: 7, numbers: 9, walls: 10 },
+  facil: { label: 'Fácil', size: 5, numbers: 8, walls: 0, effort: [0, 45] },
+  medio: { label: 'Médio', size: 6, numbers: 7, walls: 4, effort: [60, 220] },
+  dificil: { label: 'Difícil', size: 7, numbers: 6, walls: 6, effort: [300, 5000] },
 };
 
 const MODES = { facil: 'Fácil', medio: 'Médio', dificil: 'Difícil', aleatorio: 'Aleatório' };
@@ -286,7 +332,22 @@ function randomHamiltonianPath(size, rng = Math.random) {
   return path;
 }
 
+function solvingEffort(puzzle, limit = 100_000) {
+  const budget = { steps: limit };
+  solve(puzzle, [], budget);
+  return limit - budget.steps;
+}
+
 function generatePuzzle(level, rng = Math.random) {
+  const [min, max] = LEVELS[level].effort;
+  for (let attempt = 1; ; attempt++) {
+    const puzzle = randomPuzzle(level, rng);
+    const effort = solvingEffort(puzzle, max + 1);
+    if ((effort >= min && effort <= max) || attempt === 200) return puzzle;
+  }
+}
+
+function randomPuzzle(level, rng) {
   const config = LEVELS[level];
   const { size } = config;
   const solution = randomHamiltonianPath(size, rng);
@@ -335,17 +396,92 @@ function isSolved(puzzle, path) {
   return path.every((cell, i) => canExtend(puzzle, path.slice(0, i), cell));
 }
 
-// Volta até onde o caminho coincide com a solução e avança uma casa.
-function applyHint(puzzle, path) {
-  let same = 0;
-  while (same < path.length && path[same] === puzzle.solution[same]) same++;
-  return puzzle.solution.slice(0, same + 1);
+// Busca com poda. Devolve um caminho completo que começa com `prefix`,
+// null se não existe nenhum, ou undefined se o limite de passos acabar.
+function solve(puzzle, prefix = [], budget = { steps: 200_000 }) {
+  const { size, numbers, walls, last } = puzzle;
+  const total = size * size;
+  const path = prefix.length ? [...prefix] : [startCell(puzzle)];
+  if (!path.every((cell, i) => canExtend(puzzle, path.slice(0, i), cell))) return null;
+
+  const links = Array.from({ length: total }, (_, cell) => neighbors(cell, size).filter((o) => !walls.has(wallKey(cell, o))));
+  const end = Number(Object.keys(numbers).find((cell) => numbers[cell] === last));
+  const visited = new Uint8Array(total);
+  for (const cell of path) visited[cell] = 1;
+
+  const exits = (cell) => links[cell].reduce((sum, o) => sum + !visited[o], 0);
+
+  // toda casa livre precisa ser alcançável, e só a última pode ser um beco
+  function viable(head) {
+    for (let cell = 0; cell < total; cell++) {
+      if (visited[cell]) continue;
+      const open = exits(cell) + links[cell].includes(head);
+      if (open === 0 || (open === 1 && cell !== end)) return false;
+    }
+    const seen = new Uint8Array(total);
+    const stack = [head];
+    let found = 0;
+    while (stack.length) {
+      for (const o of links[stack.pop()]) {
+        if (visited[o] || seen[o]) continue;
+        seen[o] = 1;
+        found++;
+        stack.push(o);
+      }
+    }
+    return found === total - path.length;
+  }
+
+  function search(reached) {
+    const head = path[path.length - 1];
+    if (path.length === total) return head === end;
+    if (head === end) return false;
+    if (--budget.steps < 0) return undefined;
+    if (!viable(head)) return false;
+    const options = links[head]
+      .filter((cell) => !visited[cell] && (!numbers[cell] || numbers[cell] === reached + 1))
+      .sort((a, b) => exits(a) - exits(b));
+    for (const cell of options) {
+      visited[cell] = 1;
+      path.push(cell);
+      const result = search(numbers[cell] ? reached + 1 : reached);
+      if (result !== false) return result;
+      path.pop();
+      visited[cell] = 0;
+    }
+    return false;
+  }
+
+  const result = search(path.filter((cell) => numbers[cell]).length);
+  if (result === undefined) return undefined;
+  return result ? path : null;
 }
 
-function formatTime(ms) {
+// Avança uma casa sem apagar nada enquanto o caminho ainda puder ser completado.
+// `removed` é quantas casas tiveram de sair; `unknown`, que a busca não concluiu.
+function applyHint(puzzle, path, budget = { steps: 200_000 }) {
+  const { solution } = puzzle;
+  if (!path.length) return { path: solution.slice(0, 1), removed: 0 };
+  let same = 0;
+  while (same < path.length && path[same] === solution[same]) same++;
+  if (same === path.length) return { path: solution.slice(0, same + 1), removed: 0 };
+
+  for (let keep = path.length; keep > same; keep--) {
+    const full = solve(puzzle, path.slice(0, keep), budget);
+    if (full) return { path: full.slice(0, keep + 1), removed: path.length - keep };
+    if (full === undefined) {
+      if (keep === path.length) return { path, removed: 0, unknown: true };
+      break;
+    }
+  }
+  return { path: solution.slice(0, same + 1), removed: path.length - same };
+}
+
+function formatTime(ms, tenths = false) {
   const total = Math.floor(ms / 1000);
   const pad = (n) => String(n).padStart(2, '0');
-  return `${pad(Math.floor(total / 60))}:${pad(total % 60)}`;
+  const time = `${pad(Math.floor(total / 60))}:${pad(total % 60)}`;
+  return tenths ? `${time}.${Math.floor(ms / 100) % 10}` : time;
 }
 
 function compareScores(a, b) {
@@ -385,40 +521,81 @@ const gamerscore = (unlocked) =>
   ACHIEVEMENTS.reduce((sum, a) => sum + (unlocked[a.id] ? a.g : 0), 0);
 
 
+const isObject = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
+
+const isScore = (e) =>
+  isObject(e) && typeof e.id === 'string' && typeof e.name === 'string' && Object.hasOwn(MODES, e.mode)
+  && Object.hasOwn(LEVELS, e.level) && Number.isFinite(e.time) && Number.isFinite(e.hints);
+
+// Leitura tolerante: qualquer dado salvo fora do formato vira o valor padrão.
+function createStore(getStorage) {
+  const get = (key) => {
+    try {
+      return JSON.parse(getStorage().getItem(`zip:${key}`));
+    } catch {
+      return null;
+    }
+  };
+  return {
+    set(key, value) {
+      try {
+        getStorage().setItem(`zip:${key}`, JSON.stringify(value));
+      } catch {
+        // armazenamento indisponível (ex.: modo privado)
+      }
+    },
+    text(key) {
+      const value = get(key);
+      return typeof value === 'string' ? value : '';
+    },
+    scores(key) {
+      const value = get(key);
+      return Array.isArray(value) ? value.filter(isScore) : [];
+    },
+    progress(key) {
+      const value = get(key);
+      const progress = emptyProgress();
+      if (!isObject(value)) return progress;
+      for (const stat of Object.keys(progress.stats)) {
+        if (Number.isInteger(value.stats?.[stat])) progress.stats[stat] = value.stats[stat];
+      }
+      for (const { id } of ACHIEVEMENTS) {
+        if (Number.isFinite(value.unlocked?.[id])) progress.unlocked[id] = value.unlocked[id];
+      }
+      return progress;
+    },
+  };
+}
+
+
 const $ = (id) => document.getElementById(id);
 const board = $('board');
 
-const store = {
-  get(key, fallback) {
-    try {
-      return JSON.parse(localStorage.getItem(`zip:${key}`)) ?? fallback;
-    } catch {
-      return fallback;
-    }
-  },
-  set(key, value) {
-    try {
-      localStorage.setItem(`zip:${key}`, JSON.stringify(value));
-    } catch {
-      // armazenamento indisponível (ex.: modo privado)
-    }
-  },
-};
+const store = createStore(() => localStorage);
 
-let name = store.get('name', '');
-let mode = Object.hasOwn(MODES, store.get('mode')) ? store.get('mode') : 'facil';
+const newId = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+
+const playerId = store.text('playerId') || newId();
+store.set('playerId', playerId);
+
+let name = store.text('name').trim().slice(0, 20);
+let mode = Object.hasOwn(MODES, store.text('mode')) ? store.text('mode') : 'facil';
 let rankMode = mode;
 let puzzle;
 let path = [];
 let cells = [];
-let startedAt = null;
+let started = false;
+let playedMs = 0;
+let runningSince = null;
+let paused = false;
+let view = 'game';
 let finished = false;
 let hints = 0;
 let backtracked = false;
 let ticker;
 
 const progressKey = () => `progress:${name.toLocaleLowerCase('pt-BR')}`;
-const loadProgress = () => store.get(progressKey(), emptyProgress());
+const loadProgress = () => store.progress(progressKey());
 
 function el(tag, attrs = {}, text) {
   const node = tag.startsWith('svg:')
@@ -478,26 +655,51 @@ function render(hinted) {
     head.setAttribute('cy', cy);
   }
   $('count').textContent = `${path.length}/${puzzle.size ** 2} casas`;
-  $('undo').disabled = finished || !path.length;
-  $('restart').disabled = finished || !path.length;
-  $('hint').disabled = finished;
+  $('undo').disabled = finished || paused || !path.length;
+  $('restart').disabled = finished || paused || !path.length;
+  $('hint').disabled = finished || paused;
+  $('pause').disabled = finished || paused || !started;
 }
 
-const elapsed = () => (startedAt === null ? 0 : Date.now() - startedAt);
+const elapsed = () => playedMs + (runningSince === null ? 0 : Date.now() - runningSince);
 const showTime = () => ($('timer').textContent = formatTime(elapsed()));
 
+// o tempo só corre com a partida à vista: fora da pausa, na tela Jogar e com o app em primeiro plano
+function updateClock() {
+  const run = started && !finished && !paused && view === 'game' && !document.hidden;
+  if (run && runningSince === null) {
+    runningSince = Date.now();
+    ticker = setInterval(showTime, 250);
+  } else if (!run && runningSince !== null) {
+    playedMs = elapsed();
+    runningSince = null;
+    clearInterval(ticker);
+  }
+}
+
 function startClock() {
-  if (startedAt !== null) return;
-  startedAt = Date.now();
-  ticker = setInterval(showTime, 250);
+  if (started || path.length < 2) return;
+  started = true;
+  updateClock();
+}
+
+function setPaused(value) {
+  paused = value;
+  drag = null;
+  updateClock();
+  showTime();
+  $('paused').hidden = !paused;
+  board.style.visibility = paused ? 'hidden' : '';
+  render();
 }
 
 function newMission() {
-  clearInterval(ticker);
   puzzle = generatePuzzle(rollLevel(mode));
   path = [];
-  startedAt = null;
+  started = false;
   finished = false;
+  updateClock();
+  playedMs = 0;
   hints = 0;
   backtracked = false;
   const { label, size } = LEVELS[puzzle.level];
@@ -506,7 +708,7 @@ function newMission() {
   $('message').textContent = 'Toque no 1 e arraste.';
   $('win').hidden = true;
   buildBoard();
-  render();
+  setPaused(false);
 }
 
 function changed(hinted) {
@@ -519,34 +721,50 @@ function changed(hinted) {
   if (isSolved(puzzle, path)) win();
 }
 
+function cutTo(index) {
+  path.length = index + 1;
+  backtracked = true;
+  changed();
+}
+
 function visit(cell, tapped) {
-  if (finished) return;
+  if (finished || paused) return;
   const index = path.indexOf(cell);
   if (index >= 0) {
-    // ao arrastar, só a casa anterior desfaz; um toque volta até qualquer casa
-    if (index === path.length - 1 || (!tapped && index !== path.length - 2)) return;
-    path.length = index + 1;
-    backtracked = true;
+    // ao arrastar, só a casa anterior desfaz
+    if (!tapped && index === path.length - 2) cutTo(index);
   } else if (canExtend(puzzle, path, cell)) {
-    startClock();
     path.push(cell);
+    startClock();
     navigator.vibrate?.(8);
-  } else {
-    if (tapped && !path.length) $('message').textContent = 'Comece pelo número 1.';
-    return;
+    changed();
+  } else if (tapped && !path.length) {
+    $('message').textContent = 'Comece pelo número 1.';
   }
-  changed();
+}
+
+// Encostar numa casa antiga do caminho só apaga o resto ao soltar, ou ao arrastar dali para trás ou para uma casa válida.
+function dragOver(cell) {
+  if (drag.pending === undefined) return visit(cell, false);
+  if (cell === drag.pending) return;
+  const index = path.indexOf(drag.pending);
+  drag.pending = undefined;
+  if (index > 0 && cell === path[index - 1]) cutTo(index - 1);
+  else if (canExtend(puzzle, path.slice(0, index + 1), cell)) {
+    cutTo(index);
+    visit(cell, false);
+  }
 }
 
 function cellAt(x, y) {
   const matrix = board.getScreenCTM();
   if (!matrix) return null;
   const point = new DOMPoint(x, y).matrixTransform(matrix.inverse());
-  const col = Math.floor(point.x / 100);
-  const row = Math.floor(point.y / 100);
-  if (col < 0 || row < 0 || col >= puzzle.size || row >= puzzle.size) return null;
-  const inside = [point.x - col * 100, point.y - row * 100].every((v) => v > 8 && v < 92);
-  return inside ? row * puzzle.size + col : null;
+  const side = puzzle.size * 100;
+  // a moldura do tabuleiro conta para a casa da borda
+  if (point.x < -6 || point.y < -6 || point.x > side + 6 || point.y > side + 6) return null;
+  const [col, row] = [point.x, point.y].map((v) => Math.min(puzzle.size - 1, Math.max(0, Math.floor(v / 100))));
+  return row * puzzle.size + col;
 }
 
 let drag = null;
@@ -561,7 +779,10 @@ board.addEventListener('pointerdown', (event) => {
   }
   drag = { id: event.pointerId, x: event.clientX, y: event.clientY };
   const cell = cellAt(drag.x, drag.y);
-  if (cell !== null) visit(cell, true);
+  if (cell === null || finished) return;
+  const index = path.indexOf(cell);
+  if (index >= 0 && index < path.length - 1) drag.pending = cell;
+  else visit(cell, true);
 });
 
 // amostra o trecho percorrido para um gesto rápido não pular casas
@@ -570,9 +791,9 @@ function dragTo(x, y) {
   const samples = Math.max(1, Math.ceil(Math.hypot(x - drag.x, y - drag.y) / step));
   const { x: fromX, y: fromY } = drag;
   Object.assign(drag, { x, y });
-  for (let i = 1; i <= samples && !finished; i++) {
+  for (let i = 1; i <= samples && drag && !finished; i++) {
     const cell = cellAt(fromX + ((x - fromX) * i) / samples, fromY + ((y - fromY) * i) / samples);
-    if (cell !== null) visit(cell, false);
+    if (cell !== null) dragOver(cell);
   }
 }
 
@@ -584,11 +805,23 @@ board.addEventListener('pointermove', (event) => {
   }
 });
 
-for (const type of ['pointerup', 'pointercancel']) {
-  board.addEventListener(type, (event) => {
-    if (drag?.id === event.pointerId) drag = null;
-  });
-}
+board.addEventListener('pointerup', (event) => {
+  if (drag?.id !== event.pointerId) return;
+  const { pending } = drag;
+  drag = null;
+  if (pending !== undefined && !finished && !paused) cutTo(path.indexOf(pending));
+});
+board.addEventListener('pointercancel', (event) => {
+  if (drag?.id === event.pointerId) drag = null;
+});
+
+$('pause').addEventListener('click', () => setPaused(true));
+$('resume').addEventListener('click', () => setPaused(false));
+document.addEventListener('visibilitychange', () => {
+  drag = null;
+  updateClock();
+  showTime();
+});
 
 $('undo').addEventListener('click', () => {
   path.pop();
@@ -600,28 +833,30 @@ $('restart').addEventListener('click', () => {
   path = [];
   backtracked = true;
   changed();
-  $('message').textContent = 'Caminho limpo. O cronômetro continua!';
+  if (started) $('message').textContent = 'Caminho limpo. O cronômetro continua!';
 });
 
 $('hint').addEventListener('click', () => {
-  if (finished) return;
-  const before = path.length;
-  path = applyHint(puzzle, path);
+  if (finished || paused) return;
+  const hint = applyHint(puzzle, path);
+  if (hint.unknown) {
+    $('message').textContent = 'Não consegui calcular uma dica daqui. Desfaça algumas casas e tente de novo.';
+    return;
+  }
+  path = hint.path;
   hints++;
   startClock();
   changed(path[path.length - 1]);
-  if (path.length <= before && !finished) $('message').textContent = 'Voltei até o trecho certo e avancei uma casa.';
+  if (hint.removed && !finished) {
+    $('message').textContent = `Esse caminho não fechava: voltei ${hint.removed} casa(s) e avancei uma.`;
+  }
 });
 
 $('new').addEventListener('click', newMission);
 $('next').addEventListener('click', newMission);
 
-function newId() {
-  return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
-}
-
 async function flushPending() {
-  for (const entry of store.get('pending', [])) {
+  for (const entry of store.scores('pending')) {
     const response = await fetch('api/ranking', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -629,7 +864,7 @@ async function flushPending() {
       signal: AbortSignal.timeout?.(4000),
     });
     if (!response.ok && response.status !== 400) throw new Error('servidor indisponível');
-    store.set('pending', store.get('pending', []).filter((e) => e.id !== entry.id));
+    store.set('pending', store.scores('pending').filter((e) => e.id !== entry.id));
   }
 }
 
@@ -639,22 +874,24 @@ const sync = () => (flushing = flushing.catch(() => {}).then(flushPending));
 function win() {
   finished = true;
   drag = null;
-  clearInterval(ticker);
+  updateClock();
+  winTouched = false;
   const time = Math.max(1, elapsed());
-  $('timer').textContent = formatTime(time);
+  showTime();
   render();
 
   const result = { mode, level: puzzle.level, time, hints, backtracked };
-  const entry = { id: newId(), name, mode, level: puzzle.level, time, hints };
-  store.set('scores', [...store.get('scores', []), entry].slice(-300));
-  store.set('pending', [...store.get('pending', []), entry].slice(-100));
+  const entry = { id: newId(), playerId, name, mode, level: puzzle.level, time, hints };
+  store.set('scores', [...store.scores('scores'), entry].slice(-300));
+  store.set('pending', [...store.scores('pending'), entry].slice(-100));
   sync().catch(() => {});
 
   const { progress, fresh } = registerWin(loadProgress(), result);
   store.set(progressKey(), progress);
   fresh.forEach(toast);
+  $('win-trophies').replaceChildren(...fresh.map((a) => el('li', {}, `${a.icon} ${a.name} · ${a.g} G`)));
 
-  $('win-time').textContent = formatTime(time);
+  $('win-time').textContent = formatTime(time, true);
   $('win-info').textContent = `${name} · ${LEVELS[puzzle.level].label}${hints ? ` · ${hints} dica(s)` : ''}`;
   $('message').textContent = '';
   $('win').hidden = false;
@@ -663,6 +900,14 @@ function win() {
 
 const toasts = [];
 let toasting = false;
+let toastTimer;
+
+function clearToasts() {
+  clearTimeout(toastTimer);
+  toasts.length = 0;
+  toasting = false;
+  $('toast').classList.remove('show');
+}
 
 function toast(achievement) {
   toasts.push(achievement);
@@ -677,9 +922,9 @@ function nextToast() {
   body.append(el('small', {}, 'Conquista desbloqueada!'), el('b', {}, `${a.g} G — ${a.name}`));
   $('toast').replaceChildren(el('span', { class: 'icon' }, a.icon), body);
   $('toast').classList.add('show');
-  setTimeout(() => {
+  toastTimer = setTimeout(() => {
     $('toast').classList.remove('show');
-    setTimeout(nextToast, 450);
+    toastTimer = setTimeout(nextToast, 450);
   }, 2600);
 }
 
@@ -693,6 +938,7 @@ function segmented(container, current, onPick) {
 }
 
 function pickMode(key) {
+  if (key === mode && puzzle) return;
   mode = rankMode = key;
   store.set('mode', mode);
   segmented($('modes'), mode, pickMode);
@@ -717,22 +963,23 @@ async function showRanking() {
     if (!response.ok) throw new Error('falha');
     entries = await response.json();
     if (!Array.isArray(entries)) throw new Error('falha');
+    entries = entries.filter(isScore);
   } catch {
-    entries = store.get('scores', []).filter((e) => e.mode === rankMode).sort(compareScores).slice(0, 20);
+    entries = store.scores('scores').filter((e) => e.mode === rankMode).sort(compareScores).slice(0, 20);
     source = 'Sem conexão com o servidor: ranking deste aparelho';
   }
   if (request !== rankRequest) return;
   $('rank-source').textContent = entries.length ? source : `${source} — ninguém por aqui ainda. Seja o primeiro!`;
   $('rank-list').replaceChildren(...entries.map((entry, i) => {
     const row = el('li');
-    row.classList.toggle('mine', entry.name === name);
+    row.classList.toggle('mine', entry.playerId === playerId && entry.name === name);
     const who = el('span', { class: 'grow' }, entry.name);
     const details = [
       entry.mode === 'aleatorio' ? LEVELS[entry.level].label : '',
       entry.hints ? `💡 ${entry.hints} dica(s)` : '',
     ].filter(Boolean).join(' · ');
     if (details) who.append(el('small', {}, details));
-    row.append(el('span', { class: 'pos' }, ['🥇', '🥈', '🥉'][i] ?? `${i + 1}º`), who, el('b', {}, formatTime(entry.time)));
+    row.append(el('span', { class: 'pos' }, ['🥇', '🥈', '🥉'][i] ?? `${i + 1}º`), who, el('b', {}, formatTime(entry.time, true)));
     return row;
   }));
 }
@@ -750,7 +997,10 @@ function showTrophies() {
   }));
 }
 
-function show(view) {
+function show(next) {
+  view = next;
+  updateClock();
+  showTime();
   for (const button of document.querySelectorAll('nav button')) {
     button.classList.toggle('active', button.dataset.view === view);
   }
@@ -768,6 +1018,7 @@ const dialog = $('name-dialog');
 
 function askName() {
   $('name-input').value = name;
+  $('name-cancel').hidden = !name;
   if (!dialog.open) dialog.showModal();
 }
 
@@ -779,14 +1030,22 @@ $('name-form').addEventListener('submit', (event) => {
     $('name-input').reportValidity();
     return;
   }
-  const switched = name && value !== name;
+  if (value !== name) clearToasts();
   name = value;
   store.set('name', name);
   $('player').textContent = `👤 ${name}`;
   dialog.close();
-  if (switched) newMission();
-  show('game');
+  show(view);
 });
+
+$('name-cancel').addEventListener('click', () => dialog.close());
+
+// o toque que termina a partida não pode acionar um botão do cartão que surge sob o dedo
+let winTouched = false;
+$('win').addEventListener('pointerdown', () => (winTouched = true));
+$('win').addEventListener('click', (event) => {
+  if (!winTouched && event.detail) event.stopPropagation();
+}, true);
 
 dialog.addEventListener('cancel', (event) => {
   if (!name) event.preventDefault();
@@ -800,7 +1059,7 @@ window.addEventListener('online', () => sync().catch(() => {}));
 pickMode(mode);
 if (name) $('player').textContent = `👤 ${name}`;
 sync().catch(() => {});
-askName();
+if (!name) askName();
 </script>
 </body>
 </html>
