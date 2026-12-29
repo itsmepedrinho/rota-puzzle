@@ -837,6 +837,18 @@ function createStore(getStorage) {
       const value = get(key);
       return typeof value === 'boolean' ? value : fallback;
     },
+    clearProgress() {
+      try {
+        const storage = getStorage();
+        const keys = Array.from({ length: storage.length }, (_, i) => storage.key(i));
+        for (const key of keys) {
+          if (key === 'zip:scores' || key === 'zip:pending' || key?.startsWith('zip:progress:')) storage.removeItem(key);
+        }
+        return true;
+      } catch {
+        return false;
+      }
+    },
     scores(key) {
       const value = get(key);
       return Array.isArray(value) ? value.filter(isScore) : [];
@@ -877,6 +889,7 @@ const hintButton = $('hint');
 const settings = $('settings-dialog');
 
 const store = createStore(() => localStorage);
+if (store.text('resetVersion') !== 'v8' && store.clearProgress()) store.set('resetVersion', 'v8');
 
 const newId = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
 
