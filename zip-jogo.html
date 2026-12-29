@@ -53,9 +53,20 @@ button {
   touch-action: manipulation;
 }
 button:disabled { opacity: .45; cursor: default; }
+a.button { display: flex; align-items: center; justify-content: center; min-height: 44px; border-radius: 12px; font-weight: 600; text-decoration: none; text-align: center; line-height: 1.15; }
+a.button.whatsapp { background: #0b6e4f; color: #fff; }
+.row, .group { display: flex; gap: 6px; }
+.group { flex-direction: column; text-align: center; }
+.group p { margin: 0; }
+.row > * { flex: 1; min-width: 0; }
+.row input { flex: 2; text-transform: uppercase; padding: 8px; }
+.row a.button.whatsapp { flex-basis: 100%; }
+#group-in .row { flex-wrap: wrap; }
 button.primary { background: var(--brand); border-color: var(--brand); color: #fff; }
 
-#player { min-width: 44px; }
+#player { min-width: 44px; max-width: 34%; }
+#daily { max-width: none; margin-left: auto; }
+#daily[aria-pressed="true"] { background: var(--brand); border-color: var(--brand); color: #fff; }
 #pause { display: flex; align-items: center; gap: 6px; padding: 0 10px; }
 #pause:disabled { opacity: 1; }
 #pause:disabled > [aria-hidden] { opacity: .3; }
@@ -80,7 +91,7 @@ nav button.active { background: var(--card); color: var(--brand); }
 main { flex: 1; }
 section { display: flex; flex-direction: column; gap: 10px; }
 #timer { font-size: 1.5rem; font-weight: 700; font-variant-numeric: tabular-nums; }
-.status .chip { flex: 1; text-align: center; max-width: none; }
+.status .chip { flex: 1; padding: 4px 2px; font-size: .8rem; text-align: center; max-width: none; }
 
 .board-wrap {
   position: relative;
@@ -121,7 +132,8 @@ section { display: flex; flex-direction: column; gap: 10px; }
 .win-time { font-size: 1.9rem; line-height: 1.2; font-weight: 800; color: var(--brand); }
 #win-trophies { margin: 0; padding: 0; list-style: none; overflow-y: auto; min-height: 0; font-size: .8rem; }
 .win-buttons { display: flex; gap: 6px; }
-.win-buttons button { flex: 1; padding: 4px; font-size: .9rem; }
+.win-buttons button, .win-buttons a { flex: 1; padding: 4px; font-size: .9rem; }
+.win-buttons a { flex: 2; }
 
 #message { margin: 0; min-height: 1.4em; text-align: center; font-size: .9rem; color: var(--brand); }
 .actions { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
@@ -144,6 +156,7 @@ section { display: flex; flex-direction: column; gap: 10px; }
 .g { font-weight: 800; color: #107c10; white-space: nowrap; }
 
 @media (max-width: 360px) {
+  #daily span { display: none; }
   .status { gap: 3px; }
   .status .chip { padding: 4px 0; font-size: .7rem; }
   #pause { padding: 0 6px; }
@@ -154,6 +167,12 @@ section { display: flex; flex-direction: column; gap: 10px; }
   body { gap: 4px; }
   section { gap: 4px; }
   h1 { font-size: 1.4rem; line-height: 1.2; }
+  .win .card { padding: 4px 8px; gap: 2px; }
+  .win-title { font-size: .95rem; }
+  .win-time { font-size: 1.4rem; }
+  #win-info, #win-trophies { font-size: .7rem; line-height: 1.25; }
+  .win-buttons { gap: 4px; }
+  .win-buttons button, .win-buttons a { font-size: .75rem; line-height: 1.15; }
 }
 
 @media (orientation: landscape) and (max-height: 500px) {
@@ -213,6 +232,7 @@ input { font: inherit; padding: 12px; border-radius: 12px; border: 2px solid var
 <body>
   <header>
     <h1>Zip<span>.</span></h1>
+    <button id="daily" type="button" class="chip" aria-pressed="false">📅 <span>Desafio </span>do dia</button>
     <button id="player" type="button" class="chip">👤 Jogador</button>
   </header>
 
@@ -243,6 +263,10 @@ input { font: inherit; padding: 12px; border-radius: 12px; border: 2px solid var
             <p id="win-info"></p>
             <ul id="win-trophies"></ul>
             <div class="win-buttons">
+              <a id="share-whatsapp" class="button whatsapp" target="_blank" rel="noopener">Compartilhar no WhatsApp</a>
+              <button type="button" id="share-copy">Copiar</button>
+            </div>
+            <div class="win-buttons">
               <button type="button" id="next" class="primary">Próxima missão</button>
               <button type="button" id="see-ranking">Ver ranking</button>
             </div>
@@ -260,9 +284,29 @@ input { font: inherit; padding: 12px; border-radius: 12px; border: 2px solid var
     </section>
 
     <section id="view-ranking" hidden>
+      <div class="segmented" id="rank-scope"></div>
+      <div id="group" class="group" hidden>
+        <div id="group-out" class="group" hidden>
+          <p class="muted">Você ainda não está em um grupo. Crie um e mande o convite, ou entre com o código que recebeu.</p>
+          <button type="button" id="group-create" class="primary">Criar grupo</button>
+          <form id="group-form" class="row">
+            <input id="group-code" aria-label="Código do grupo" placeholder="Código do grupo" maxlength="24" autocomplete="off" autocapitalize="characters" required>
+            <button type="submit">Entrar</button>
+          </form>
+        </div>
+        <div id="group-in" class="group" hidden>
+          <p>Grupo <b id="group-name"></b></p>
+          <div class="row">
+            <a id="invite-whatsapp" class="button whatsapp" target="_blank" rel="noopener">Convidar no WhatsApp</a>
+            <button type="button" id="invite-copy">Copiar convite</button>
+            <button type="button" id="group-leave">Sair</button>
+          </div>
+        </div>
+      </div>
+      <div class="segmented" id="rank-period"></div>
       <div class="segmented" id="rank-modes"></div>
       <p id="rank-source" class="muted"></p>
-      <p class="muted">Partidas sem dica ficam acima das partidas com dica; dentro de cada grupo, vale o menor tempo.</p>
+      <p class="muted">Partidas sem dica ficam acima das partidas com dica; entre elas, vale o menor tempo.</p>
       <ol id="rank-list"></ol>
     </section>
 
@@ -272,7 +316,7 @@ input { font: inherit; padding: 12px; border-radius: 12px; border: 2px solid var
     </section>
   </main>
 
-  <footer><a href="https://app.devin.ai/sessions/8909629a07804b27ab1e2275f6f078d6" target="_blank" rel="noopener">Pedir alterações</a></footer>
+  <footer><a href="https://app.devin.ai/sessions/8909629a07804b27ab1e2275f6f078d6" target="_blank" rel="noopener">Pedir alterações</a> · v3</footer>
 
   <div id="toast" role="status" aria-live="polite"></div>
 
@@ -338,12 +382,27 @@ function solvingEffort(puzzle, limit = 100_000) {
   return limit - budget.steps;
 }
 
-function generatePuzzle(level, rng = Math.random) {
+// Mulberry32 sobre um hash FNV-1a: o mesmo texto dá a mesma sequência em qualquer aparelho.
+function seededRandom(text) {
+  let state = 2166136261;
+  for (let i = 0; i < text.length; i++) state = Math.imul(state ^ text.charCodeAt(i), 16777619);
+  return () => {
+    state = (state + 0x6d2b79f5) | 0;
+    let t = Math.imul(state ^ (state >>> 15), 1 | state);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+// `source` é um gerador de números ou uma semente em texto, que reproduz sempre o mesmo tabuleiro.
+function generatePuzzle(level, source = Math.random) {
+  const seed = typeof source === 'string' ? source : undefined;
+  const rng = seed === undefined ? source : seededRandom(`${level}:${seed}`);
   const [min, max] = LEVELS[level].effort;
   for (let attempt = 1; ; attempt++) {
     const puzzle = randomPuzzle(level, rng);
     const effort = solvingEffort(puzzle, max + 1);
-    if ((effort >= min && effort <= max) || attempt === 200) return puzzle;
+    if ((effort >= min && effort <= max) || attempt === 200) return { ...puzzle, seed };
   }
 }
 
@@ -520,6 +579,65 @@ function registerWin(progress, result, now = Date.now()) {
 const gamerscore = (unlocked) =>
   ACHIEVEMENTS.reduce((sum, a) => sum + (unlocked[a.id] ? a.g : 0), 0);
 
+// Regras do ranking, comuns ao jogo, ao server.js e ao Worker da Cloudflare.
+
+function normalizeRoom(text) {
+  const code = String(text ?? '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toUpperCase()
+    .replace(/[^A-Z0-9]+/g, '-')
+    .replace(/^-|-$/g, '');
+  return code.length >= 3 && code.length <= 20 ? code : '';
+}
+
+const newRoom = () => {
+  const words = ['BUSAO', 'METRO', 'TREM', 'PONTO', 'LINHA', 'BALSA'];
+  return `${words[Math.floor(Math.random() * words.length)]}-${1000 + Math.floor(Math.random() * 9000)}`;
+};
+
+const isRoom = (value) => typeof value === 'string' && value !== '' && normalizeRoom(value) === value;
+const isSeed = (value) => typeof value === 'string' && /^[A-Za-z0-9-]{1,32}$/.test(value);
+const isDaily = (seed) => /^\d{4}-\d{2}-\d{2}$/.test(seed);
+
+function today(now = new Date()) {
+  const pad = (n) => String(n).padStart(2, '0');
+  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+}
+
+const isId = (value) => typeof value === 'string' && /^[\w-]{6,40}$/.test(value);
+
+function parseScore(body) {
+  const { id, name, mode, level, time, hints, playerId, room, seed } = body ?? {};
+  const clean = typeof name === 'string' ? name.trim().replace(/\s+/g, ' ') : '';
+  if (!clean || clean.length > 20) return null;
+  if (!Object.hasOwn(MODES, mode) || !Object.hasOwn(LEVELS, level)) return null;
+  if (mode !== 'aleatorio' && mode !== level) return null;
+  if (!Number.isInteger(time) || time < 1 || time > 86_400_000) return null;
+  if (!Number.isInteger(hints) || hints < 0 || hints > 1000) return null;
+  if (!isId(id) || (playerId !== undefined && !isId(playerId))) return null;
+  if ((room !== undefined && !isRoom(room)) || (seed !== undefined && !isSeed(seed))) return null;
+  return { id, name: clean, mode, level, time, hints, playerId, room, seed };
+}
+
+// Com `seed`, o ranking é o de um tabuleiro, e `mode` é o nível dele.
+function parseQuery(params) {
+  const mode = params.get('mode') ?? 'facil';
+  const room = params.get('room') ?? undefined;
+  const seed = params.get('seed') ?? undefined;
+  if (!Object.hasOwn(MODES, mode)) return null;
+  if (room !== undefined && !isRoom(room)) return null;
+  if (seed !== undefined && (!isSeed(seed) || !Object.hasOwn(LEVELS, mode))) return null;
+  return { mode, room, seed };
+}
+
+function selectScores(entries, { mode, room, seed }) {
+  return entries
+    .filter((e) => (seed ? e.seed === seed && e.level === mode : e.mode === mode) && (!room || e.room === room))
+    .sort(compareScores)
+    .slice(0, 20);
+}
+
 
 const isObject = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
 
@@ -581,6 +699,10 @@ store.set('playerId', playerId);
 let name = store.text('name').trim().slice(0, 20);
 let mode = Object.hasOwn(MODES, store.text('mode')) ? store.text('mode') : 'facil';
 let rankMode = mode;
+let room = normalizeRoom(store.text('room'));
+let rankScope = room ? 'group' : 'all';
+let rankPeriod = 'all';
+let shared = false;
 let puzzle;
 let path = [];
 let cells = [];
@@ -693,8 +815,15 @@ function setPaused(value) {
   render();
 }
 
-function newMission() {
-  puzzle = generatePuzzle(rollLevel(mode));
+const newSeed = () => Math.random().toString(36).slice(2, 8).toUpperCase().padEnd(6, '0');
+const shortDate = (seed) => seed.split('-').slice(1).reverse().join('/');
+const boardName = ({ level, seed }) =>
+  (isDaily(seed) ? `Desafio de ${shortDate(seed)} · ${LEVELS[level].label}` : `${LEVELS[level].label} · tabuleiro ${seed}`);
+
+function newMission(seed = newSeed(), fromLink = false) {
+  puzzle = generatePuzzle(rollLevel(mode), seed);
+  shared = fromLink;
+  rankPeriod = seed === today() ? 'today' : shared ? 'board' : 'all';
   path = [];
   started = false;
   finished = false;
@@ -703,7 +832,10 @@ function newMission() {
   hints = 0;
   backtracked = false;
   const { label, size } = LEVELS[puzzle.level];
-  $('level').textContent = `${mode === 'aleatorio' ? '🎲 ' : ''}${label} ${size}×${size}`;
+  $('level').textContent = isDaily(seed)
+    ? `📅 ${label} ${shortDate(seed)}`
+    : `${shared ? '🔗 ' : mode === 'aleatorio' ? '🎲 ' : ''}${label} ${size}×${size}`;
+  $('daily').setAttribute('aria-pressed', seed === today());
   $('timer').textContent = '00:00';
   $('message').textContent = 'Toque no 1 e arraste.';
   $('win').hidden = true;
@@ -852,8 +984,91 @@ $('hint').addEventListener('click', () => {
   }
 });
 
-$('new').addEventListener('click', newMission);
-$('next').addEventListener('click', newMission);
+$('new').addEventListener('click', () => newMission());
+$('next').addEventListener('click', () => newMission());
+
+function setMode(key) {
+  mode = rankMode = key;
+  store.set('mode', mode);
+  segmented($('modes'), MODES, mode, pickMode);
+}
+
+$('daily').addEventListener('click', () => {
+  if (puzzle.seed !== today()) {
+    setMode(puzzle.level);
+    newMission(today());
+  }
+  show('game');
+});
+
+// link fixo do jogo; aberto como arquivo local, não há endereço para mandar
+const gameLink = (params) =>
+  (location.protocol.startsWith('http') ? `${location.origin}${location.pathname}?${new URLSearchParams(params)}` : '');
+
+const whatsapp = (text) => `https://wa.me/?text=${encodeURIComponent(text)}`;
+
+async function copy(text, button) {
+  const label = button.textContent;
+  try {
+    await navigator.clipboard.writeText(text);
+  } catch {
+    const area = el('textarea', { readonly: '' }, text);
+    document.body.append(area);
+    area.select();
+    const copied = document.execCommand('copy');
+    area.remove();
+    if (!copied) return void window.prompt('Copie o texto:', text);
+  }
+  button.textContent = 'Copiado ✓';
+  setTimeout(() => (button.textContent = label), 1500);
+}
+
+let shareText = '';
+
+function prepareShare(entry) {
+  const link = gameLink({ ...(entry.room && { sala: entry.room }), modo: entry.level, seed: entry.seed });
+  shareText = [
+    `🟧 Zip — ${boardName(entry)}`,
+    `⏱ ${formatTime(entry.time, true)} · ${entry.hints ? `💡 ${entry.hints} dica(s)` : 'sem dica'}`,
+    entry.room && `Grupo ${entry.room}`,
+    link && `Jogue o mesmo tabuleiro: ${link}`,
+  ].filter(Boolean).join('\n');
+  $('share-whatsapp').href = whatsapp(shareText);
+}
+
+$('share-copy').addEventListener('click', () => copy(shareText, $('share-copy')));
+
+const inviteText = () => [`Entre no meu grupo do Zip: ${room}`, gameLink({ sala: room })].filter(Boolean).join('\n');
+
+function showGroup() {
+  $('group').hidden = rankScope !== 'group';
+  $('group-out').hidden = Boolean(room);
+  $('group-in').hidden = !room;
+  $('group-name').textContent = room;
+  $('invite-whatsapp').href = whatsapp(inviteText());
+}
+
+function setRoom(code) {
+  room = code;
+  store.set('room', room);
+  showRanking();
+}
+
+$('group-create').addEventListener('click', () => setRoom(newRoom()));
+$('group-leave').addEventListener('click', () => setRoom(''));
+$('invite-copy').addEventListener('click', () => copy(inviteText(), $('invite-copy')));
+$('group-code').addEventListener('input', () => $('group-code').setCustomValidity(''));
+$('group-form').addEventListener('submit', (event) => {
+  event.preventDefault();
+  const code = normalizeRoom($('group-code').value);
+  if (!code) {
+    $('group-code').setCustomValidity('Use de 3 a 20 letras ou números.');
+    $('group-code').reportValidity();
+    return;
+  }
+  $('group-code').value = '';
+  setRoom(code);
+});
 
 async function flushPending() {
   for (const entry of store.scores('pending')) {
@@ -868,6 +1083,8 @@ async function flushPending() {
   }
 }
 
+// o KV da Cloudflare pode demorar a listar o que acabou de receber
+const recent = [];
 let flushing = Promise.resolve();
 const sync = () => (flushing = flushing.catch(() => {}).then(flushPending));
 
@@ -881,7 +1098,9 @@ function win() {
   render();
 
   const result = { mode, level: puzzle.level, time, hints, backtracked };
-  const entry = { id: newId(), playerId, name, mode, level: puzzle.level, time, hints };
+  const entry = { id: newId(), playerId, name, mode, level: puzzle.level, time, hints, seed: puzzle.seed, ...(room && { room }) };
+  recent.push(entry);
+  prepareShare(entry);
   store.set('scores', [...store.scores('scores'), entry].slice(-300));
   store.set('pending', [...store.scores('pending'), entry].slice(-100));
   sync().catch(() => {});
@@ -892,7 +1111,7 @@ function win() {
   $('win-trophies').replaceChildren(...fresh.map((a) => el('li', {}, `${a.icon} ${a.name} · ${a.g} G`)));
 
   $('win-time').textContent = formatTime(time, true);
-  $('win-info').textContent = `${name} · ${LEVELS[puzzle.level].label}${hints ? ` · ${hints} dica(s)` : ''}`;
+  $('win-info').textContent = [name, LEVELS[puzzle.level].label, hints && `${hints} dica(s)`, room && `grupo ${room}`].filter(Boolean).join(' · ');
   $('message').textContent = '';
   $('win').hidden = false;
   rankMode = mode;
@@ -928,9 +1147,9 @@ function nextToast() {
   }, 2600);
 }
 
-function segmented(container, current, onPick) {
-  container.replaceChildren(...Object.entries(MODES).map(([key, label]) => {
-    const button = el('button', { type: 'button', 'data-mode': key, 'aria-pressed': key === current }, label);
+function segmented(container, options, current, onPick) {
+  container.replaceChildren(...Object.entries(options).map(([key, label]) => {
+    const button = el('button', { type: 'button', 'data-key': key, 'data-mode': key, 'aria-pressed': key === current }, label);
     button.classList.toggle('active', key === current);
     button.addEventListener('click', () => onPick(key));
     return button;
@@ -939,34 +1158,65 @@ function segmented(container, current, onPick) {
 
 function pickMode(key) {
   if (key === mode && puzzle) return;
-  mode = rankMode = key;
-  store.set('mode', mode);
-  segmented($('modes'), mode, pickMode);
-  newMission();
+  // dentro de um desafio diário, trocar de nível leva ao desafio do mesmo dia
+  const seed = puzzle && isDaily(puzzle.seed) && key !== 'aleatorio' ? puzzle.seed : undefined;
+  setMode(key);
+  newMission(seed);
 }
 
 let rankRequest = 0;
 
 async function showRanking() {
   const request = ++rankRequest;
-  segmented($('rank-modes'), rankMode, (key) => {
+  const periods = {
+    today: 'Desafio de hoje',
+    ...(puzzle.seed !== today() && { board: 'Este tabuleiro' }),
+    all: 'Todos os tempos',
+  };
+  if (!periods[rankPeriod]) rankPeriod = 'today';
+  const modes = rankPeriod === 'today' ? Object.fromEntries(Object.entries(MODES).filter(([key]) => key in LEVELS)) : MODES;
+  if (!modes[rankMode]) rankMode = puzzle.level;
+  segmented($('rank-scope'), { all: 'Geral', group: 'Meu grupo' }, rankScope, (key) => {
+    rankScope = key;
+    showRanking();
+  });
+  segmented($('rank-period'), periods, rankPeriod, (key) => {
+    rankPeriod = key;
+    showRanking();
+  });
+  segmented($('rank-modes'), modes, rankMode, (key) => {
     rankMode = key;
     showRanking();
   });
-  $('rank-source').textContent = 'Carregando…';
+  $('rank-modes').hidden = rankPeriod === 'board';
+  showGroup();
   $('rank-list').replaceChildren();
+  if (rankScope === 'group' && !room) {
+    $('rank-source').textContent = '';
+    return;
+  }
+  const query = {
+    mode: rankPeriod === 'board' ? puzzle.level : rankMode,
+    ...(rankScope === 'group' && { room }),
+    ...(rankPeriod === 'today' && { seed: today() }),
+    ...(rankPeriod === 'board' && { seed: puzzle.seed }),
+  };
+  $('rank-source').textContent = 'Carregando…';
   let entries;
-  let source = 'Ranking geral';
+  let source = rankScope === 'group' ? `Ranking do grupo ${room}` : 'Ranking geral';
+  if (query.seed && isSeed(query.seed)) source += ` — ${boardName({ level: query.mode, seed: query.seed })}`;
   try {
     await sync();
-    const response = await fetch(`api/ranking?mode=${rankMode}`, { signal: AbortSignal.timeout?.(4000) });
+    const response = await fetch(`api/ranking?${new URLSearchParams(query)}`, { signal: AbortSignal.timeout?.(4000) });
     if (!response.ok) throw new Error('falha');
     entries = await response.json();
     if (!Array.isArray(entries)) throw new Error('falha');
     entries = entries.filter(isScore);
+    const listed = new Set(entries.map((e) => e.id));
+    entries = selectScores([...entries, ...selectScores(recent, query).filter((e) => !listed.has(e.id))], query);
   } catch {
-    entries = store.scores('scores').filter((e) => e.mode === rankMode).sort(compareScores).slice(0, 20);
-    source = 'Sem conexão com o servidor: ranking deste aparelho';
+    entries = selectScores(store.scores('scores'), query);
+    source = `Sem conexão com o servidor: só as partidas deste aparelho${query.seed ? ` — ${boardName({ level: query.mode, seed: query.seed })}` : ''}`;
   }
   if (request !== rankRequest) return;
   $('rank-source').textContent = entries.length ? source : `${source} — ninguém por aqui ainda. Seja o primeiro!`;
@@ -1044,7 +1294,9 @@ $('name-cancel').addEventListener('click', () => dialog.close());
 let winTouched = false;
 $('win').addEventListener('pointerdown', () => (winTouched = true));
 $('win').addEventListener('click', (event) => {
-  if (!winTouched && event.detail) event.stopPropagation();
+  if (winTouched || !event.detail) return;
+  event.preventDefault();
+  event.stopPropagation();
 }, true);
 
 dialog.addEventListener('cancel', (event) => {
@@ -1056,7 +1308,25 @@ dialog.addEventListener('close', () => {
 $('player').addEventListener('click', askName);
 window.addEventListener('online', () => sync().catch(() => {}));
 
-pickMode(mode);
+// link compartilhado: ?sala=CODIGO&modo=facil&seed=XXXX
+function start() {
+  const params = new URLSearchParams(location.search);
+  const invited = normalizeRoom(params.get('sala'));
+  if (invited) {
+    room = invited;
+    rankScope = 'group';
+    store.set('room', room);
+  }
+  const level = params.get('modo');
+  const seed = params.get('seed');
+  const board = Object.hasOwn(LEVELS, level) && isSeed(seed);
+  setMode(Object.hasOwn(LEVELS, level) ? level : mode);
+  newMission(board ? seed : undefined, board);
+  if (invited) $('message').textContent = `Você entrou no grupo ${room}. Toque no 1 e arraste.`;
+  if (location.search) history.replaceState(null, '', location.pathname);
+}
+
+start();
 if (name) $('player').textContent = `👤 ${name}`;
 sync().catch(() => {});
 if (!name) askName();
