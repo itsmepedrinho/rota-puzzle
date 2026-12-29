@@ -393,7 +393,7 @@ textarea { text-align: left; resize: vertical; }
     </section>
   </main>
 
-  <footer><button type="button" id="feedback-open">Enviar sugestão</button> · <span id="version">v7</span></footer>
+  <footer><button type="button" id="feedback-open">Enviar sugestão</button> · <span id="version">v8</span></footer>
 
   <div id="toast" role="status" aria-live="polite"></div>
 
@@ -661,38 +661,62 @@ const ACHIEVEMENTS = [
   { id: 'facil', icon: '🥉', name: 'Aquecimento', text: 'Complete uma partida no nível Fácil.', g: 10, test: (s) => s.facil >= 1 },
   { id: 'medio', icon: '🥈', name: 'Subindo o Nível', text: 'Complete uma partida no nível Médio.', g: 20, test: (s) => s.medio >= 1 },
   { id: 'dificil', icon: '🥇', name: 'Casca Grossa', text: 'Complete uma partida no nível Difícil.', g: 30, test: (s) => s.dificil >= 1 },
-  { id: 'relampago', icon: '⚡', name: 'Relâmpago', text: 'Complete uma partida Fácil em menos de 30 segundos, sem dicas.', g: 25, test: (s, r) => r.level === 'facil' && r.time < 30000 && !r.hints },
+  { id: 'relampago', icon: '⚡', name: 'Igual uma Bala', text: 'Complete uma partida Fácil em menos de 5 segundos, sem dicas.', g: 25, test: (s, r) => r.level === 'facil' && r.time < 5000 && !r.hints },
   { id: 'perfeito', icon: '🎯', name: 'Sem Dar Ré', text: 'Complete uma partida sem voltar nenhuma casa e sem dicas.', g: 30, test: (s, r) => !r.backtracked && !r.hints },
   { id: 'cabeca', icon: '🧠', name: 'Cabeça Fria', text: 'Complete uma partida Difícil sem usar dicas.', g: 50, test: (s, r) => r.level === 'dificil' && !r.hints },
   { id: 'sorte', icon: '🎲', name: 'Sorte Lançada', text: 'Complete 3 partidas no modo Aleatório.', g: 25, test: (s) => s.aleatorio >= 3 },
   { id: 'frequente', icon: '🎫', name: 'Passageiro Frequente', text: 'Complete 10 partidas.', g: 50, test: (s) => s.total >= 10 },
-  { id: 'mestre', icon: '👑', name: 'Mestre do Rota', text: 'Complete uma partida Difícil em menos de 90 segundos, sem dicas.', g: 75, test: (s, r) => r.level === 'dificil' && r.time < 90000 && !r.hints },
+  { id: 'mestre', icon: '👑', name: 'Trem Expresso', text: 'Complete uma partida Difícil em menos de 10 segundos, sem dicas.', g: 75, test: (s, r) => r.level === 'dificil' && r.time < 10000 && !r.hints },
+  { id: 'apartamento', icon: '🏢', name: 'Criado em Apartamento', text: 'Utilize a sua primeira dica.', g: 5, test: (s, r) => r.hints > 0 },
+  { id: 'x1', icon: '🤝', name: 'Bora pro X1', text: 'Compartilhe seu tempo com alguém no WhatsApp.', g: 5 },
+  { id: 'cria', icon: '🏆', name: 'Aqui eu Sou Cria', text: 'Termine o dia com o menor tempo entre os participantes do grupo.', g: 15 },
+  { id: 'integracao', icon: '🚇', name: 'Integração Apertada', text: 'Complete uma partida Difícil em menos de 10 segundos, sem voltar nenhuma casa e sem dicas.', g: 150, test: (s, r) => r.level === 'dificil' && r.time < 10000 && !r.backtracked && !r.hints },
+  { id: 'labuta', icon: '💼', name: 'Labuta Cotidiana', text: 'Entre no jogo por 5 dias seguidos.', g: 50, days: 5 },
+  { id: 'adiantamento', icon: '💵', name: 'Adiantamento Humilde', text: 'Entre no jogo por 15 dias seguidos.', g: 100, days: 15 },
+  { id: 'quintodia', icon: '💰', name: 'Quinto Dia Útil', text: 'Entre no jogo por 30 dias seguidos.', g: 200, days: 30 },
+  { id: 'ferias', icon: '🏖️', name: 'Saquarema, Arraial, Búzios ou Paraty?', text: 'Entre no jogo por 365 dias seguidos.', g: 1000, days: 365 },
 ];
 
 const emptyProgress = () => ({
   stats: { total: 0, facil: 0, medio: 0, dificil: 0, aleatorio: 0 },
   unlocked: {},
   streak: { current: 0, best: 0, lastDate: '' },
+  groupDays: [],
 });
 
-function registerWin(progress, result, now = Date.now()) {
-  const stats = { ...progress.stats };
-  stats.total++;
-  stats[result.level]++;
-  if (result.mode === 'aleatorio') stats.aleatorio++;
-  const fresh = ACHIEVEMENTS.filter((a) => !progress.unlocked[a.id] && a.test(stats, result));
+function award(progress, qualifies, now = Date.now()) {
+  const fresh = ACHIEVEMENTS.filter((a) => !Object.hasOwn(progress.unlocked, a.id) && qualifies(a));
+  if (!fresh.length) return { progress, fresh };
   const unlocked = { ...progress.unlocked };
   for (const a of fresh) unlocked[a.id] = now;
+  return { progress: { ...progress, unlocked }, fresh };
+}
+
+function registerVisit(progress, now = Date.now()) {
   const day = today(new Date(now));
   const yesterday = today(new Date(now - DAY_MS));
   const { current, best, lastDate } = progress.streak;
   const next = lastDate === day ? current : lastDate === yesterday ? current + 1 : 1;
   const streak = { current: next, best: Math.max(best, next), lastDate: day };
-  return { progress: { stats, unlocked, streak }, fresh };
+  return award(
+    lastDate === day ? progress : { ...progress, streak },
+    (a) => a.days !== undefined && streak.best >= a.days,
+    now,
+  );
+}
+
+function registerWin(progress, result, now = Date.now()) {
+  const visit = registerVisit(progress, now);
+  const stats = { ...visit.progress.stats };
+  stats.total++;
+  stats[result.level]++;
+  if (result.mode === 'aleatorio') stats.aleatorio++;
+  const win = award({ ...visit.progress, stats }, (a) => a.test?.(stats, result), now);
+  return { progress: win.progress, fresh: [...visit.fresh, ...win.fresh] };
 }
 
 const gamerscore = (unlocked) =>
-  ACHIEVEMENTS.reduce((sum, a) => sum + (unlocked[a.id] ? a.g : 0), 0);
+  ACHIEVEMENTS.reduce((sum, a) => sum + (Object.hasOwn(unlocked, a.id) ? a.g : 0), 0);
 
 // Regras do ranking, comuns ao jogo, ao server.js e ao Worker da Cloudflare.
 
@@ -784,6 +808,9 @@ const isObject = (value) => value !== null && typeof value === 'object' && !Arra
 const isScore = (e) =>
   isObject(e) && typeof e.id === 'string' && typeof e.name === 'string' && Object.hasOwn(MODES, e.mode)
   && Object.hasOwn(LEVELS, e.level) && Number.isFinite(e.time) && Number.isFinite(e.hints);
+const isGroupDay = (e) =>
+  isObject(e) && typeof e.date === 'string' && isDaily(e.date)
+  && Object.hasOwn(LEVELS, e.level) && isRoom(e.room) && typeof e.name === 'string' && Boolean(e.name);
 
 // Leitura tolerante: qualquer dado salvo fora do formato vira o valor padrão.
 function createStore(getStorage) {
@@ -834,6 +861,7 @@ function createStore(getStorage) {
           }
         }
       }
+      if (Array.isArray(value.groupDays)) progress.groupDays = value.groupDays.filter(isGroupDay);
       return progress;
     },
   };
@@ -877,7 +905,7 @@ let hintUntil = 0;
 let hintTimer;
 let vibrate = store.boolean('vibrate', true);
 
-const progressKey = () => `progress:${name.toLocaleLowerCase('pt-BR')}`;
+const progressKey = (nickname = name) => `progress:${nickname.toLocaleLowerCase('pt-BR')}`;
 const loadProgress = () => store.progress(progressKey());
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 const streakText = (current, best) => `Sequência: ${plural(current, 'dia', 'dias')} · Recorde: ${plural(best, 'dia', 'dias')}`;
@@ -890,6 +918,78 @@ function showStreak({ streak } = loadProgress()) {
   $('streak').setAttribute('aria-label', text);
   $('trophy-streak').textContent = `🔥 ${text}`;
   return text;
+}
+
+function saveProgress(previous, { progress, fresh }, key = progressKey()) {
+  if (progress !== previous) store.set(key, progress);
+  if (key === progressKey()) {
+    fresh.forEach(toast);
+    if (fresh.length && view === 'trophies') showTrophies();
+  }
+  return progress;
+}
+
+function unlock(id, nickname = name) {
+  if (!nickname) return;
+  const key = progressKey(nickname);
+  const progress = store.progress(key);
+  saveProgress(progress, award(progress, (a) => a.id === id), key);
+}
+
+function recordVisit() {
+  if (!name || document.hidden) {
+    showStreak();
+    return;
+  }
+  const progress = loadProgress();
+  showStreak(saveProgress(progress, registerVisit(progress)));
+  checkGroupDays();
+}
+
+const sameGroupDay = (a, b) => a.date === b.date && a.level === b.level && a.room === b.room;
+
+function rememberGroupDay(progress, entry, now) {
+  if (!entry.room || entry.seed !== today(new Date(now)) || Object.hasOwn(progress.unlocked, 'cria')) return progress;
+  const day = { date: entry.seed, level: entry.level, room: entry.room, name: entry.name };
+  if (progress.groupDays.some((saved) => sameGroupDay(day, saved))) return progress;
+  return { ...progress, groupDays: [...progress.groupDays, day] };
+}
+
+const checkingGroupDays = new Set();
+
+async function checkGroupDays() {
+  if (!name || !navigator.onLine) return;
+  const key = progressKey();
+  if (checkingGroupDays.has(key)) return;
+  const { unlocked, groupDays } = store.progress(key);
+  if (Object.hasOwn(unlocked, 'cria')) return;
+  const closed = groupDays.filter(({ date }) => date < today());
+  if (!closed.length) return;
+  checkingGroupDays.add(key);
+  try {
+    for (const day of closed) {
+      const query = new URLSearchParams({ mode: day.level, room: day.room, seed: day.date, playerId, order: 'time' });
+      let rows;
+      try {
+        const response = await fetch(`${API_BASE}api/ranking?${query}`, { signal: AbortSignal.timeout?.(4000) });
+        if (!response.ok) continue;
+        rows = await response.json();
+      } catch {
+        continue;
+      }
+      if (!Array.isArray(rows) || !rows.every((e) => isScore(e) && e.level === day.level && e.room === day.room && e.seed === day.date)) continue;
+      const progress = store.progress(key);
+      const updated = { ...progress, groupDays: progress.groupDays.filter((saved) => !sameGroupDay(day, saved)) };
+      const won = rows.length >= 2 && rows[0].playerId === playerId && progressKey(rows[0].name) === progressKey(day.name);
+      if (won) {
+        saveProgress(progress, award({ ...updated, groupDays: [] }, (a) => a.id === 'cria'), key);
+        break;
+      }
+      store.set(key, updated);
+    }
+  } finally {
+    checkingGroupDays.delete(key);
+  }
 }
 
 function el(tag, attrs = {}, text) {
@@ -1126,7 +1226,7 @@ document.addEventListener('visibilitychange', () => {
   drag = null;
   updateClock();
   showTime();
-  if (!document.hidden) showStreak();
+  if (!document.hidden) recordVisit();
 });
 
 $('undo').addEventListener('click', () => {
@@ -1170,6 +1270,7 @@ hintButton.addEventListener('click', () => {
   }
   path = hint.path;
   hints++;
+  unlock('apartamento');
   hintUntil = performance.now() + HINT_COOLDOWN_MS;
   hintButton.classList.add('cooling');
   updateHintCooldown();
@@ -1246,7 +1347,11 @@ function prepareShare(entry) {
   $('share-whatsapp').href = whatsapp(shareText);
 }
 
-$('share-whatsapp').addEventListener('click', publishBoard);
+$('share-whatsapp').addEventListener('click', () => {
+  if (!shareEntry) return;
+  unlock('x1', shareEntry.name);
+  publishBoard();
+});
 $('share-copy').addEventListener('click', () => {
   publishBoard();
   copy(shareText, $('share-copy'));
@@ -1359,10 +1464,11 @@ function win() {
   store.set('scores', [...store.scores('scores'), entry].slice(-300));
   queueScore(entry);
 
-  const { progress, fresh } = registerWin(loadProgress(), result);
-  store.set(progressKey(), progress);
-  const streak = showStreak(progress);
-  fresh.forEach(toast);
+  const progress = loadProgress();
+  const now = Date.now();
+  const win = registerWin(rememberGroupDay(progress, entry, now), result, now);
+  const streak = showStreak(saveProgress(progress, win));
+  const { fresh } = win;
   $('win-trophies').replaceChildren(...fresh.map((a) => el('li', {}, `${a.icon} ${a.name} · ${a.g} G`)));
 
   $('win-time').textContent = formatTime(time, true);
@@ -1499,10 +1605,11 @@ function showTrophies() {
   $('gamerscore').textContent = `${gamerscore(unlocked)} G`;
   $('trophy-count').textContent = `${Object.keys(unlocked).length} de ${ACHIEVEMENTS.length} conquistas de ${name || 'jogador'}`;
   $('trophy-list').replaceChildren(...ACHIEVEMENTS.map((a) => {
-    const row = el('li', { class: unlocked[a.id] ? 'unlocked' : 'locked' });
+    const earned = Object.hasOwn(unlocked, a.id);
+    const row = el('li', { class: earned ? 'unlocked' : 'locked' });
     const body = el('span', { class: 'grow' });
     body.append(el('b', {}, a.name), el('small', {}, a.text));
-    row.append(el('span', { class: 'icon' }, unlocked[a.id] ? a.icon : '🔒'), body, el('span', { class: 'g' }, `${a.g} G`));
+    row.append(el('span', { class: 'icon' }, earned ? a.icon : '🔒'), body, el('span', { class: 'g' }, `${a.g} G`));
     return row;
   }));
 }
@@ -1517,6 +1624,7 @@ function show(next) {
   for (const section of document.querySelectorAll('main section')) section.hidden = section.id !== `view-${view}`;
   if (view === 'ranking') showRanking();
   if (view === 'trophies') showTrophies();
+  if (view === 'ranking' || view === 'trophies') checkGroupDays();
 }
 
 for (const button of document.querySelectorAll('nav button')) {
@@ -1548,7 +1656,7 @@ $('name-form').addEventListener('submit', (event) => {
   name = value;
   store.set('name', name);
   $('player').textContent = `👤 ${name}`;
-  showStreak();
+  recordVisit();
   dialog.close();
   show(view);
 });
@@ -1676,7 +1784,10 @@ feedback.addEventListener('close', () => {
   updateClock();
   showTime();
 });
-window.addEventListener('online', () => sync().catch(() => {}));
+window.addEventListener('online', () => {
+  sync().catch(() => {});
+  checkGroupDays();
+});
 
 // link compartilhado: ?sala=CODIGO&modo=facil&seed=XXXX
 function start() {
@@ -1699,7 +1810,7 @@ function start() {
 }
 
 start();
-showStreak();
+recordVisit();
 // PWA: registra o service worker, que guarda o jogo para abrir sem internet.
 // Só funciona em http/https; aberto como arquivo local (file://), o navegador não permite.
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
@@ -1712,7 +1823,7 @@ function scheduleDayChange() {
   const untilMidnight = DAY_MS - (Date.now() - BRASILIA_OFFSET_MS) % DAY_MS;
   setTimeout(() => {
     markDaily();
-    showStreak();
+    recordVisit();
     scheduleDayChange();
   }, untilMidnight);
 }
