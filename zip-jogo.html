@@ -706,7 +706,6 @@ let shared = false;
 let puzzle;
 let path = [];
 let cells = [];
-let started = false;
 let playedMs = 0;
 let runningSince = null;
 let paused = false;
@@ -780,15 +779,15 @@ function render(hinted) {
   $('undo').disabled = finished || paused || !path.length;
   $('restart').disabled = finished || paused || !path.length;
   $('hint').disabled = finished || paused;
-  $('pause').disabled = finished || paused || !started;
+  $('pause').disabled = finished || paused;
 }
 
 const elapsed = () => playedMs + (runningSince === null ? 0 : Date.now() - runningSince);
 const showTime = () => ($('timer').textContent = formatTime(elapsed()));
 
-// o tempo só corre com a partida à vista: fora da pausa, na tela Jogar e com o app em primeiro plano
+// o tempo corre desde que a fase abre, mas só com a partida à vista: nome informado, fora da pausa, na tela Jogar e em primeiro plano
 function updateClock() {
-  const run = started && !finished && !paused && view === 'game' && !document.hidden;
+  const run = Boolean(name) && !finished && !paused && view === 'game' && !document.hidden;
   if (run && runningSince === null) {
     runningSince = Date.now();
     ticker = setInterval(showTime, 250);
@@ -797,12 +796,6 @@ function updateClock() {
     runningSince = null;
     clearInterval(ticker);
   }
-}
-
-function startClock() {
-  if (started || path.length < 2) return;
-  started = true;
-  updateClock();
 }
 
 function setPaused(value) {
@@ -825,9 +818,9 @@ function newMission(seed = newSeed(), fromLink = false) {
   shared = fromLink;
   rankPeriod = seed === today() ? 'today' : shared ? 'board' : 'all';
   path = [];
-  started = false;
   finished = false;
-  updateClock();
+  clearInterval(ticker);
+  runningSince = null;
   playedMs = 0;
   hints = 0;
   backtracked = false;
@@ -867,7 +860,6 @@ function visit(cell, tapped) {
     if (!tapped && index === path.length - 2) cutTo(index);
   } else if (canExtend(puzzle, path, cell)) {
     path.push(cell);
-    startClock();
     navigator.vibrate?.(8);
     changed();
   } else if (tapped && !path.length) {
@@ -965,7 +957,7 @@ $('restart').addEventListener('click', () => {
   path = [];
   backtracked = true;
   changed();
-  if (started) $('message').textContent = 'Caminho limpo. O cronômetro continua!';
+  $('message').textContent = 'Caminho limpo. O cronômetro continua!';
 });
 
 $('hint').addEventListener('click', () => {
@@ -977,7 +969,6 @@ $('hint').addEventListener('click', () => {
   }
   path = hint.path;
   hints++;
-  startClock();
   changed(path[path.length - 1]);
   if (hint.removed && !finished) {
     $('message').textContent = `Esse caminho não fechava: voltei ${hint.removed} casa(s) e avancei uma.`;
