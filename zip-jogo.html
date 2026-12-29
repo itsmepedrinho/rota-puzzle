@@ -156,7 +156,6 @@ section { display: flex; flex-direction: column; gap: 10px; }
 .g { font-weight: 800; color: #107c10; white-space: nowrap; }
 
 @media (max-width: 360px) {
-  #daily span { display: none; }
   .status { gap: 3px; }
   .status .chip { padding: 4px 0; font-size: .7rem; }
   #pause { padding: 0 6px; }
@@ -190,8 +189,8 @@ section { display: flex; flex-direction: column; gap: 10px; }
   #view-game > .board-wrap { grid-column: 1; grid-row: 1 / span 5; width: calc(100dvh - 68px); min-width: 230px; margin: 0; }
 }
 
-footer { text-align: center; font-size: .75rem; }
-footer a { color: var(--muted); }
+footer { display: flex; justify-content: center; align-items: center; gap: 4px; margin: -20px 0 -7px; font-size: .75rem; color: var(--muted); }
+footer button { min-height: 44px; padding: 0 8px; border: 0; background: none; color: var(--muted); font-weight: 400; text-decoration: underline; }
 
 #toast {
   position: fixed;
@@ -226,7 +225,26 @@ footer a { color: var(--muted); }
 dialog { border: 0; border-radius: 18px; padding: 20px; width: min(340px, calc(100% - 24px)); color: var(--ink); }
 dialog::backdrop { background: rgb(29 23 64 / .65); }
 dialog form { display: flex; flex-direction: column; gap: 10px; text-align: center; }
-input { font: inherit; padding: 12px; border-radius: 12px; border: 2px solid var(--line); text-align: center; }
+input, select, textarea { font: inherit; padding: 12px; border-radius: 12px; border: 2px solid var(--line); text-align: center; }
+select, textarea { color: var(--ink); background: var(--card); }
+textarea { text-align: left; resize: vertical; }
+/* fundo opaco: com o relógio parado, o tabuleiro não fica à vista */
+#name-dialog::backdrop, #feedback-dialog::backdrop { background: var(--brand); }
+#feedback-done { display: flex; flex-direction: column; gap: 10px; text-align: center; }
+#feedback-error { margin: 0; color: #b3261e; font-size: .85rem; }
+@media (max-height: 500px) {
+  #feedback-dialog { padding: 10px 16px; }
+  #feedback-dialog form { gap: 6px; }
+  #feedback-dialog h2 { font-size: 1rem; margin: 0; }
+  #feedback-dialog p.muted { display: none; }
+  #feedback-dialog :is(input, select, textarea) { padding: 8px; }
+  #feedback-dialog textarea { height: 3.6em; }
+}
+/* em telas baixas o aviso fica sobre o cabeçalho, sem cobrir as abas */
+@media (max-height: 700px) and (orientation: portrait) {
+  #toast { top: calc(env(safe-area-inset-top) + 4px); padding: 4px 12px 4px 4px; gap: 8px; font-size: .8rem; line-height: 1.2; }
+  #toast .icon { width: 36px; height: 36px; font-size: 1.2rem; }
+}
 </style>
 </head>
 <body>
@@ -258,7 +276,7 @@ input { font: inherit; padding: 12px; border-radius: 12px; border: 2px solid var
         </div>
         <div id="win" class="win" hidden>
           <div class="card">
-            <p class="win-title">🎉 Missão cumprida!</p>
+            <p class="win-title">🎉 Partida concluída!</p>
             <p id="win-time" class="win-time"></p>
             <p id="win-info"></p>
             <ul id="win-trophies"></ul>
@@ -267,7 +285,7 @@ input { font: inherit; padding: 12px; border-radius: 12px; border: 2px solid var
               <button type="button" id="share-copy">Copiar</button>
             </div>
             <div class="win-buttons">
-              <button type="button" id="next" class="primary">Próxima missão</button>
+              <button type="button" id="next" class="primary">Próxima partida</button>
               <button type="button" id="see-ranking">Ver ranking</button>
             </div>
           </div>
@@ -278,7 +296,7 @@ input { font: inherit; padding: 12px; border-radius: 12px; border: 2px solid var
         <button type="button" id="undo">↩️<span>Desfazer</span></button>
         <button type="button" id="restart">🔄<span>Limpar caminho</span></button>
         <button type="button" id="hint">💡<span>Dica</span></button>
-        <button type="button" id="new">✨<span>Novo jogo</span></button>
+        <button type="button" id="new">✨<span>Nova partida</span></button>
       </div>
       <p class="rules">Comece no <b>1</b>, ligue os números em ordem, preencha <b>todas</b> as casas e termine no último número. Linhas grossas são paredes.</p>
     </section>
@@ -290,7 +308,7 @@ input { font: inherit; padding: 12px; border-radius: 12px; border: 2px solid var
           <p class="muted">Você ainda não está em um grupo. Crie um e mande o convite, ou entre com o código que recebeu.</p>
           <button type="button" id="group-create" class="primary">Criar grupo</button>
           <form id="group-form" class="row">
-            <input id="group-code" aria-label="Código do grupo" placeholder="Código do grupo" maxlength="24" autocomplete="off" autocapitalize="characters" required>
+            <input id="group-code" aria-label="Código do grupo" placeholder="Código do grupo" maxlength="20" autocomplete="off" autocapitalize="characters" required>
             <button type="submit">Entrar</button>
           </form>
         </div>
@@ -316,18 +334,41 @@ input { font: inherit; padding: 12px; border-radius: 12px; border: 2px solid var
     </section>
   </main>
 
-  <footer><a href="https://app.devin.ai/sessions/8909629a07804b27ab1e2275f6f078d6" target="_blank" rel="noopener">Pedir alterações</a> · v3</footer>
+  <footer><button type="button" id="feedback-open">Enviar sugestão</button> · <span id="version">v5</span></footer>
 
   <div id="toast" role="status" aria-live="polite"></div>
 
   <dialog id="name-dialog">
     <form id="name-form">
-      <h2>Quem vai jogar?</h2>
+      <h2 id="name-title">Quem vai jogar?</h2>
       <p class="muted">Seu nome aparece no ranking.</p>
       <input id="name-input" name="name" maxlength="20" autocomplete="nickname" placeholder="Seu nome" required>
-      <button type="submit" class="primary">Jogar</button>
+      <button type="submit" id="name-submit" class="primary">Jogar</button>
       <button type="button" id="name-cancel" hidden>Cancelar</button>
     </form>
+  </dialog>
+
+  <dialog id="feedback-dialog" aria-labelledby="feedback-title">
+    <form id="feedback-form">
+      <h2 id="feedback-title">Enviar sugestão</h2>
+      <p class="muted">Vai direto para quem cuida do jogo.</p>
+      <select id="feedback-category" aria-label="Tipo">
+        <option value="Sugestão">Sugestão</option>
+        <option value="Bug">Bug</option>
+        <option value="Elogio">Elogio</option>
+      </select>
+      <textarea id="feedback-message" aria-label="Mensagem" rows="4" maxlength="500" placeholder="Escreva aqui" required></textarea>
+      <input id="feedback-name" aria-label="Seu nome (opcional)" maxlength="20" autocomplete="nickname" placeholder="Seu nome (opcional)">
+      <p id="feedback-error" role="alert" hidden></p>
+      <div class="row">
+        <button type="submit" id="feedback-send" class="primary">Enviar</button>
+        <button type="button" id="feedback-cancel">Cancelar</button>
+      </div>
+    </form>
+    <div id="feedback-done" hidden>
+      <p id="feedback-thanks" role="status"></p>
+      <button type="button" id="feedback-close" class="primary">Fechar</button>
+    </div>
   </dialog>
 
   <script type="module">
@@ -548,16 +589,16 @@ function compareScores(a, b) {
 }
 
 const ACHIEVEMENTS = [
-  { id: 'primeira', icon: '🚌', name: 'Primeira Viagem', text: 'Complete sua primeira missão.', g: 5, test: (s) => s.total >= 1 },
-  { id: 'facil', icon: '🥉', name: 'Aquecimento', text: 'Complete um desafio Fácil.', g: 10, test: (s) => s.facil >= 1 },
-  { id: 'medio', icon: '🥈', name: 'Subindo o Nível', text: 'Complete um desafio Médio.', g: 20, test: (s) => s.medio >= 1 },
-  { id: 'dificil', icon: '🥇', name: 'Casca Grossa', text: 'Complete um desafio Difícil.', g: 30, test: (s) => s.dificil >= 1 },
-  { id: 'relampago', icon: '⚡', name: 'Relâmpago', text: 'Complete um Fácil em menos de 30 segundos, sem dicas.', g: 25, test: (s, r) => r.level === 'facil' && r.time < 30000 && !r.hints },
-  { id: 'perfeito', icon: '🎯', name: 'Sem Dar Ré', text: 'Complete uma missão sem voltar nenhuma casa e sem dicas.', g: 30, test: (s, r) => !r.backtracked && !r.hints },
-  { id: 'cabeca', icon: '🧠', name: 'Cabeça Fria', text: 'Complete um Difícil sem usar dicas.', g: 50, test: (s, r) => r.level === 'dificil' && !r.hints },
-  { id: 'sorte', icon: '🎲', name: 'Sorte Lançada', text: 'Complete 3 missões no modo Aleatório.', g: 25, test: (s) => s.aleatorio >= 3 },
-  { id: 'frequente', icon: '🎫', name: 'Passageiro Frequente', text: 'Complete 10 missões.', g: 50, test: (s) => s.total >= 10 },
-  { id: 'mestre', icon: '👑', name: 'Mestre do Zip', text: 'Complete um Difícil em menos de 90 segundos, sem dicas.', g: 75, test: (s, r) => r.level === 'dificil' && r.time < 90000 && !r.hints },
+  { id: 'primeira', icon: '🚌', name: 'Primeira Viagem', text: 'Complete sua primeira partida.', g: 5, test: (s) => s.total >= 1 },
+  { id: 'facil', icon: '🥉', name: 'Aquecimento', text: 'Complete uma partida no nível Fácil.', g: 10, test: (s) => s.facil >= 1 },
+  { id: 'medio', icon: '🥈', name: 'Subindo o Nível', text: 'Complete uma partida no nível Médio.', g: 20, test: (s) => s.medio >= 1 },
+  { id: 'dificil', icon: '🥇', name: 'Casca Grossa', text: 'Complete uma partida no nível Difícil.', g: 30, test: (s) => s.dificil >= 1 },
+  { id: 'relampago', icon: '⚡', name: 'Relâmpago', text: 'Complete uma partida Fácil em menos de 30 segundos, sem dicas.', g: 25, test: (s, r) => r.level === 'facil' && r.time < 30000 && !r.hints },
+  { id: 'perfeito', icon: '🎯', name: 'Sem Dar Ré', text: 'Complete uma partida sem voltar nenhuma casa e sem dicas.', g: 30, test: (s, r) => !r.backtracked && !r.hints },
+  { id: 'cabeca', icon: '🧠', name: 'Cabeça Fria', text: 'Complete uma partida Difícil sem usar dicas.', g: 50, test: (s, r) => r.level === 'dificil' && !r.hints },
+  { id: 'sorte', icon: '🎲', name: 'Sorte Lançada', text: 'Complete 3 partidas no modo Aleatório.', g: 25, test: (s) => s.aleatorio >= 3 },
+  { id: 'frequente', icon: '🎫', name: 'Passageiro Frequente', text: 'Complete 10 partidas.', g: 50, test: (s) => s.total >= 10 },
+  { id: 'mestre', icon: '👑', name: 'Mestre do Zip', text: 'Complete uma partida Difícil em menos de 90 segundos, sem dicas.', g: 75, test: (s, r) => r.level === 'dificil' && r.time < 90000 && !r.hints },
 ];
 
 const emptyProgress = () => ({
@@ -600,24 +641,26 @@ const isRoom = (value) => typeof value === 'string' && value !== '' && normalize
 const isSeed = (value) => typeof value === 'string' && /^[A-Za-z0-9-]{1,32}$/.test(value);
 const isDaily = (seed) => /^\d{4}-\d{2}-\d{2}$/.test(seed);
 
-function today(now = new Date()) {
-  const pad = (n) => String(n).padStart(2, '0');
-  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
-}
+// o dia do desafio vira à meia-noite de Brasília (UTC-3, sem horário de verão), em qualquer aparelho
+const today = (now = new Date()) => new Date(now.getTime() - 3 * 3_600_000).toISOString().slice(0, 10);
+
+// tempos abaixo disto não saem de um dedo na tela
+const MIN_TIME = { facil: 1500, medio: 2000, dificil: 3000 };
 
 const isId = (value) => typeof value === 'string' && /^[\w-]{6,40}$/.test(value);
 
 function parseScore(body) {
-  const { id, name, mode, level, time, hints, playerId, room, seed } = body ?? {};
+  const { id, name, mode, level, time, hints, playerId, room, seed, board } = body ?? {};
   const clean = typeof name === 'string' ? name.trim().replace(/\s+/g, ' ') : '';
   if (!clean || clean.length > 20) return null;
-  if (!Object.hasOwn(MODES, mode) || !Object.hasOwn(LEVELS, level)) return null;
+  if (typeof mode !== 'string' || typeof level !== 'string' || !Object.hasOwn(MODES, mode) || !Object.hasOwn(LEVELS, level)) return null;
   if (mode !== 'aleatorio' && mode !== level) return null;
-  if (!Number.isInteger(time) || time < 1 || time > 86_400_000) return null;
+  if (!Number.isInteger(time) || time < MIN_TIME[level] || time > 86_400_000) return null;
   if (!Number.isInteger(hints) || hints < 0 || hints > 1000) return null;
   if (!isId(id) || (playerId !== undefined && !isId(playerId))) return null;
   if ((room !== undefined && !isRoom(room)) || (seed !== undefined && !isSeed(seed))) return null;
-  return { id, name: clean, mode, level, time, hints, playerId, room, seed };
+  if (board !== undefined && typeof board !== 'boolean') return null;
+  return { id, name: clean, mode, level, time, hints, playerId, room, seed, ...(board && { board }) };
 }
 
 // Com `seed`, o ranking é o de um tabuleiro, e `mode` é o nível dele.
@@ -631,12 +674,31 @@ function parseQuery(params) {
   return { mode, room, seed };
 }
 
-function selectScores(entries, { mode, room, seed }) {
-  return entries
-    .filter((e) => (seed ? e.seed === seed && e.level === mode : e.mode === mode) && (!room || e.room === room))
-    .sort(compareScores)
-    .slice(0, 20);
+// no desafio do dia cada jogador aparece só com a melhor marca; a lista chega ordenada
+function bestPerPlayer(sorted) {
+  const seen = new Set();
+  return sorted.filter((e) => {
+    if (!e.playerId) return true;
+    const key = `${e.playerId}:${e.name.toLocaleLowerCase('pt-BR')}`;
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
 }
+
+function selectScores(entries, { mode, room, seed }) {
+  const sorted = entries
+    .filter((e) => (seed ? e.seed === seed && e.level === mode : e.mode === mode) && (!room || e.room === room))
+    .sort(compareScores);
+  return (seed && isDaily(seed) ? bestPerPlayer(sorted) : sorted).slice(0, 20);
+}
+
+// o que sai do servidor: identificadores só nas linhas de quem pergunta, e o grupo só se foi o consultado
+const publicRows = (rows, { room }, viewer) => rows.map((e, i) => {
+  const mine = Boolean(viewer) && e.playerId === viewer;
+  const { name, mode, level, time, hints, seed, date } = e;
+  return { id: mine ? e.id : `outro-${i}`, name, mode, level, time, hints, seed, date, ...(room && { room }), ...(mine && { playerId: viewer }) };
+});
 
 
 const isObject = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
@@ -686,6 +748,9 @@ function createStore(getStorage) {
 }
 
 
+// vazio quando o próprio servidor entrega a página; o arquivo do .apk recebe o endereço fixo no build
+const API_BASE = 'https://zip-puzzle.pedrohenrique209.workers.dev/';
+
 const $ = (id) => document.getElementById(id);
 const board = $('board');
 
@@ -717,6 +782,7 @@ let ticker;
 
 const progressKey = () => `progress:${name.toLocaleLowerCase('pt-BR')}`;
 const loadProgress = () => store.progress(progressKey());
+const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 
 function el(tag, attrs = {}, text) {
   const node = tag.startsWith('svg:')
@@ -783,11 +849,16 @@ function render(hinted) {
 }
 
 const elapsed = () => playedMs + (runningSince === null ? 0 : Date.now() - runningSince);
-const showTime = () => ($('timer').textContent = formatTime(elapsed()));
+// o botão do desafio desmarca quando o dia vira com o tabuleiro aberto
+const markDaily = () => $('daily').setAttribute('aria-pressed', puzzle.seed === today());
+function showTime() {
+  markDaily();
+  $('timer').textContent = formatTime(elapsed());
+}
 
 // o tempo corre desde que a fase abre, mas só com a partida à vista: nome informado, fora da pausa, na tela Jogar e em primeiro plano
 function updateClock() {
-  const run = Boolean(name) && !finished && !paused && view === 'game' && !document.hidden;
+  const run = Boolean(name) && !finished && !paused && view === 'game' && !document.hidden && !$('name-dialog').open && !$('feedback-dialog').open;
   if (run && runningSince === null) {
     runningSince = Date.now();
     ticker = setInterval(showTime, 250);
@@ -816,7 +887,7 @@ const boardName = ({ level, seed }) =>
 function newMission(seed = newSeed(), fromLink = false) {
   puzzle = generatePuzzle(rollLevel(mode), seed);
   shared = fromLink;
-  rankPeriod = seed === today() ? 'today' : shared ? 'board' : 'all';
+  rankPeriod = isDaily(seed) ? 'today' : shared ? 'board' : 'all';
   path = [];
   finished = false;
   clearInterval(ticker);
@@ -828,7 +899,7 @@ function newMission(seed = newSeed(), fromLink = false) {
   $('level').textContent = isDaily(seed)
     ? `📅 ${label} ${shortDate(seed)}`
     : `${shared ? '🔗 ' : mode === 'aleatorio' ? '🎲 ' : ''}${label} ${size}×${size}`;
-  $('daily').setAttribute('aria-pressed', seed === today());
+  markDaily();
   $('timer').textContent = '00:00';
   $('message').textContent = 'Toque no 1 e arraste.';
   $('win').hidden = true;
@@ -971,7 +1042,7 @@ $('hint').addEventListener('click', () => {
   hints++;
   changed(path[path.length - 1]);
   if (hint.removed && !finished) {
-    $('message').textContent = `Esse caminho não fechava: voltei ${hint.removed} casa(s) e avancei uma.`;
+    $('message').textContent = `Esse caminho não fechava: voltei ${plural(hint.removed, 'casa', 'casas')} e avancei uma.`;
   }
 });
 
@@ -993,8 +1064,10 @@ $('daily').addEventListener('click', () => {
 });
 
 // link fixo do jogo; aberto como arquivo local, não há endereço para mandar
-const gameLink = (params) =>
-  (location.protocol.startsWith('http') ? `${location.origin}${location.pathname}?${new URLSearchParams(params)}` : '');
+const gameLink = (params) => {
+  const address = API_BASE || (location.protocol.startsWith('http') ? `${location.origin}${location.pathname}` : '');
+  return address && `${address}?${new URLSearchParams(params)}`;
+};
 
 const whatsapp = (text) => `https://wa.me/?text=${encodeURIComponent(text)}`;
 
@@ -1015,19 +1088,36 @@ async function copy(text, button) {
 }
 
 let shareText = '';
+let shareEntry;
+
+function queueScore(entry) {
+  store.set('pending', [...store.scores('pending').filter((e) => e.id !== entry.id), entry].slice(-100));
+  sync().catch(() => {});
+}
+
+function publishBoard() {
+  if (!shareEntry || shareEntry.board || isDaily(shareEntry.seed)) return;
+  shareEntry.board = true;
+  queueScore(shareEntry);
+}
 
 function prepareShare(entry) {
+  shareEntry = entry;
   const link = gameLink({ ...(entry.room && { sala: entry.room }), modo: entry.level, seed: entry.seed });
   shareText = [
     `🟧 Zip — ${boardName(entry)}`,
-    `⏱ ${formatTime(entry.time, true)} · ${entry.hints ? `💡 ${entry.hints} dica(s)` : 'sem dica'}`,
+    `⏱ ${formatTime(entry.time, true)} · ${entry.hints ? `💡 ${plural(entry.hints, 'dica', 'dicas')}` : 'sem dica'}`,
     entry.room && `Grupo ${entry.room}`,
     link && `Jogue o mesmo tabuleiro: ${link}`,
   ].filter(Boolean).join('\n');
   $('share-whatsapp').href = whatsapp(shareText);
 }
 
-$('share-copy').addEventListener('click', () => copy(shareText, $('share-copy')));
+$('share-whatsapp').addEventListener('click', publishBoard);
+$('share-copy').addEventListener('click', () => {
+  publishBoard();
+  copy(shareText, $('share-copy'));
+});
 
 const inviteText = () => [`Entre no meu grupo do Zip: ${room}`, gameLink({ sala: room })].filter(Boolean).join('\n');
 
@@ -1053,7 +1143,7 @@ $('group-form').addEventListener('submit', (event) => {
   event.preventDefault();
   const code = normalizeRoom($('group-code').value);
   if (!code) {
-    $('group-code').setCustomValidity('Use de 3 a 20 letras ou números.');
+    $('group-code').setCustomValidity('Use de 3 a 20 letras, números ou hífen.');
     $('group-code').reportValidity();
     return;
   }
@@ -1063,14 +1153,15 @@ $('group-form').addEventListener('submit', (event) => {
 
 async function flushPending() {
   for (const entry of store.scores('pending')) {
-    const response = await fetch('api/ranking', {
+    const response = await fetch(`${API_BASE}api/ranking`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(entry),
       signal: AbortSignal.timeout?.(4000),
     });
-    if (!response.ok && response.status !== 400) throw new Error('servidor indisponível');
-    store.set('pending', store.scores('pending').filter((e) => e.id !== entry.id));
+    if (!response.ok && response.status !== 400 && response.status !== 413) throw new Error('servidor indisponível');
+    // se o tabuleiro foi compartilhado enquanto isso, a nova versão continua na fila
+    store.set('pending', store.scores('pending').filter((e) => e.id !== entry.id || e.board !== entry.board));
   }
 }
 
@@ -1089,12 +1180,11 @@ function win() {
   render();
 
   const result = { mode, level: puzzle.level, time, hints, backtracked };
-  const entry = { id: newId(), playerId, name, mode, level: puzzle.level, time, hints, seed: puzzle.seed, ...(room && { room }) };
+  const entry = { id: newId(), playerId, name, mode, level: puzzle.level, time, hints, seed: puzzle.seed, ...(shared && { board: true }), ...(room && { room }) };
   recent.push(entry);
   prepareShare(entry);
   store.set('scores', [...store.scores('scores'), entry].slice(-300));
-  store.set('pending', [...store.scores('pending'), entry].slice(-100));
-  sync().catch(() => {});
+  queueScore(entry);
 
   const { progress, fresh } = registerWin(loadProgress(), result);
   store.set(progressKey(), progress);
@@ -1102,7 +1192,7 @@ function win() {
   $('win-trophies').replaceChildren(...fresh.map((a) => el('li', {}, `${a.icon} ${a.name} · ${a.g} G`)));
 
   $('win-time').textContent = formatTime(time, true);
-  $('win-info').textContent = [name, LEVELS[puzzle.level].label, hints && `${hints} dica(s)`, room && `grupo ${room}`].filter(Boolean).join(' · ');
+  $('win-info').textContent = [name, LEVELS[puzzle.level].label, hints && plural(hints, 'dica', 'dicas'), room && `Grupo ${room}`].filter(Boolean).join(' · ');
   $('message').textContent = '';
   $('win').hidden = false;
   rankMode = mode;
@@ -1159,9 +1249,11 @@ let rankRequest = 0;
 
 async function showRanking() {
   const request = ++rankRequest;
+  // com um desafio aberto, o ranking é o daquele dia, mesmo depois da meia-noite
+  const daily = isDaily(puzzle.seed) ? puzzle.seed : today();
   const periods = {
-    today: 'Desafio de hoje',
-    ...(puzzle.seed !== today() && { board: 'Este tabuleiro' }),
+    today: daily === today() ? 'Desafio de hoje' : `Desafio de ${shortDate(daily)}`,
+    ...(puzzle.seed !== daily && { board: 'Este tabuleiro' }),
     all: 'Todos os tempos',
   };
   if (!periods[rankPeriod]) rankPeriod = 'today';
@@ -1189,16 +1281,18 @@ async function showRanking() {
   const query = {
     mode: rankPeriod === 'board' ? puzzle.level : rankMode,
     ...(rankScope === 'group' && { room }),
-    ...(rankPeriod === 'today' && { seed: today() }),
+    ...(rankPeriod === 'today' && { seed: daily }),
     ...(rankPeriod === 'board' && { seed: puzzle.seed }),
   };
   $('rank-source').textContent = 'Carregando…';
   let entries;
+  let offline = false;
   let source = rankScope === 'group' ? `Ranking do grupo ${room}` : 'Ranking geral';
   if (query.seed && isSeed(query.seed)) source += ` — ${boardName({ level: query.mode, seed: query.seed })}`;
   try {
-    await sync();
-    const response = await fetch(`api/ranking?${new URLSearchParams(query)}`, { signal: AbortSignal.timeout?.(4000) });
+    // o envio pendente tem um instante para entrar na lista, mas não segura a consulta
+    await Promise.race([sync().catch(() => {}), new Promise((resolve) => setTimeout(resolve, 1500))]);
+    const response = await fetch(`${API_BASE}api/ranking?${new URLSearchParams({ ...query, playerId })}`, { signal: AbortSignal.timeout?.(4000) });
     if (!response.ok) throw new Error('falha');
     entries = await response.json();
     if (!Array.isArray(entries)) throw new Error('falha');
@@ -1206,18 +1300,19 @@ async function showRanking() {
     const listed = new Set(entries.map((e) => e.id));
     entries = selectScores([...entries, ...selectScores(recent, query).filter((e) => !listed.has(e.id))], query);
   } catch {
+    offline = true;
     entries = selectScores(store.scores('scores'), query);
     source = `Sem conexão com o servidor: só as partidas deste aparelho${query.seed ? ` — ${boardName({ level: query.mode, seed: query.seed })}` : ''}`;
   }
   if (request !== rankRequest) return;
-  $('rank-source').textContent = entries.length ? source : `${source} — ninguém por aqui ainda. Seja o primeiro!`;
+  $('rank-source').textContent = entries.length ? source : `${source} — ${offline ? 'nenhuma partida salva neste aparelho ainda.' : 'ninguém por aqui ainda. Seja o primeiro!'}`;
   $('rank-list').replaceChildren(...entries.map((entry, i) => {
     const row = el('li');
     row.classList.toggle('mine', entry.playerId === playerId && entry.name === name);
     const who = el('span', { class: 'grow' }, entry.name);
     const details = [
       entry.mode === 'aleatorio' ? LEVELS[entry.level].label : '',
-      entry.hints ? `💡 ${entry.hints} dica(s)` : '',
+      entry.hints ? `💡 ${plural(entry.hints, 'dica', 'dicas')}` : '',
     ].filter(Boolean).join(' · ');
     if (details) who.append(el('small', {}, details));
     row.append(el('span', { class: 'pos' }, ['🥇', '🥈', '🥉'][i] ?? `${i + 1}º`), who, el('b', {}, formatTime(entry.time, true)));
@@ -1259,8 +1354,12 @@ const dialog = $('name-dialog');
 
 function askName() {
   $('name-input').value = name;
+  $('name-title').textContent = name ? 'Trocar apelido' : 'Quem vai jogar?';
+  $('name-submit').textContent = name ? 'Salvar' : 'Jogar';
   $('name-cancel').hidden = !name;
   if (!dialog.open) dialog.showModal();
+  updateClock();
+  showTime();
 }
 
 $('name-form').addEventListener('submit', (event) => {
@@ -1294,16 +1393,93 @@ dialog.addEventListener('cancel', (event) => {
   if (!name) event.preventDefault();
 });
 dialog.addEventListener('close', () => {
-  if (!name) askName();
+  if (!name) return askName();
+  updateClock();
+  showTime();
 });
 $('player').addEventListener('click', askName);
+
+const feedback = $('feedback-dialog');
+const THANKS = { Sugestão: 'Sugestão enviada', Bug: 'Bug enviado', Elogio: 'Elogio enviado' };
+const SEND_ERRORS = {
+  400: 'O envio foi recusado. Revise o texto e o nome.',
+  413: 'A mensagem ficou grande demais. Encurte o texto.',
+  429: 'Muitos envios seguidos. Espere alguns minutos.',
+  500: 'O serviço de sugestões está fora do ar agora. Tente mais tarde.',
+  503: 'O serviço de sugestões está fora do ar agora. Tente mais tarde.',
+};
+let feedbackAttempt = 0;
+
+function openFeedback() {
+  feedbackAttempt++;
+  $('feedback-send').disabled = false;
+  $('feedback-form').hidden = false;
+  $('feedback-done').hidden = true;
+  $('feedback-error').hidden = true;
+  $('feedback-name').value = name;
+  feedback.showModal();
+  updateClock();
+  showTime();
+}
+
+async function sendFeedback(event) {
+  event.preventDefault();
+  const message = $('feedback-message').value.trim();
+  if (!message) {
+    $('feedback-message').value = '';
+    $('feedback-message').reportValidity();
+    return;
+  }
+  $('feedback-send').disabled = true;
+  $('feedback-error').hidden = true;
+  const attempt = ++feedbackAttempt;
+  const typed = $('feedback-message').value;
+  const category = $('feedback-category').value || 'Sugestão';
+  let status;
+  try {
+    const response = await fetch(`${API_BASE}api/feedback`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name: $('feedback-name').value, category, message, version: $('version').textContent }),
+      signal: AbortSignal.timeout?.(8000),
+    });
+    status = response.status;
+    if (!response.ok) throw new Error('falha');
+    // um rascunho novo, escrito depois de cancelar, não é apagado pela resposta atrasada
+    const unchanged = $('feedback-message').value === typed;
+    if (unchanged) $('feedback-message').value = '';
+    if (unchanged || attempt === feedbackAttempt) {
+      $('feedback-thanks').textContent = `✅ Obrigado! ${THANKS[category]}.`;
+      $('feedback-form').hidden = true;
+      $('feedback-done').hidden = false;
+    }
+  } catch {
+    if (attempt === feedbackAttempt) {
+      const reason = SEND_ERRORS[status] ?? (status ? 'Não foi possível enviar agora.' : 'Sem conexão. Confira a internet e tente de novo.');
+      $('feedback-error').textContent = `${reason} Seu texto continua aqui.`;
+      $('feedback-error').hidden = false;
+    }
+  }
+  if (attempt === feedbackAttempt) $('feedback-send').disabled = false;
+}
+
+$('feedback-open').addEventListener('click', openFeedback);
+$('feedback-form').addEventListener('submit', sendFeedback);
+$('feedback-cancel').addEventListener('click', () => feedback.close());
+$('feedback-close').addEventListener('click', () => feedback.close());
+feedback.addEventListener('close', () => {
+  updateClock();
+  showTime();
+});
 window.addEventListener('online', () => sync().catch(() => {}));
 
 // link compartilhado: ?sala=CODIGO&modo=facil&seed=XXXX
 function start() {
   const params = new URLSearchParams(location.search);
   const invited = normalizeRoom(params.get('sala'));
-  if (invited) {
+  const join = Boolean(invited)
+    && (!room || room === invited || window.confirm(`Este link é do grupo ${invited}. Sair do grupo ${room} e entrar nele?`));
+  if (join) {
     room = invited;
     rankScope = 'group';
     store.set('room', room);
@@ -1313,7 +1489,7 @@ function start() {
   const board = Object.hasOwn(LEVELS, level) && isSeed(seed);
   setMode(Object.hasOwn(LEVELS, level) ? level : mode);
   newMission(board ? seed : undefined, board);
-  if (invited) $('message').textContent = `Você entrou no grupo ${room}. Toque no 1 e arraste.`;
+  if (invited) $('message').textContent = `${join ? 'Você entrou' : 'Você continua'} no grupo ${room}. Toque no 1 e arraste.`;
   if (location.search) history.replaceState(null, '', location.pathname);
 }
 
@@ -1321,6 +1497,8 @@ start();
 if (name) $('player').textContent = `👤 ${name}`;
 sync().catch(() => {});
 if (!name) askName();
+// vale também com o relógio parado, na virada do dia
+setInterval(markDaily, 30_000);
 </script>
 </body>
 </html>
