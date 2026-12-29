@@ -1,0 +1,806 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Zip — passatempo de bolso</title>
+  <meta name="theme-color" content="#4f2bd8">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Zip">
+  <link rel="apple-touch-icon" href="data:image/png;base64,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">
+  <style>
+:root {
+  --bg: #f4f2ff;
+  --card: #fff;
+  --ink: #1d1740;
+  --muted: #6b668a;
+  --brand: #4f2bd8;
+  --accent: #ff7a1a;
+  --line: #ddd8f5;
+}
+
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+[hidden] { display: none !important; }
+
+body {
+  margin: 0 auto;
+  max-width: 520px;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: max(10px, env(safe-area-inset-top)) 12px max(8px, env(safe-area-inset-bottom));
+  background: var(--bg);
+  color: var(--ink);
+  font: 16px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+header, .status { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+h1 { margin: 0; font-size: 1.8rem; color: var(--brand); }
+h1 span { color: var(--accent); }
+h2 { margin: 0 0 4px; }
+
+button {
+  font: inherit;
+  font-weight: 600;
+  color: var(--ink);
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 10px 12px;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+button:disabled { opacity: .45; cursor: default; }
+button.primary { background: var(--brand); border-color: var(--brand); color: #fff; }
+
+.chip {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 4px 12px;
+  font-size: .85rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 60%;
+}
+
+nav, .segmented { display: flex; gap: 4px; background: var(--line); padding: 4px; border-radius: 14px; }
+nav button, .segmented button { flex: 1; min-width: 0; border: 0; background: transparent; padding: 8px 2px; font-size: .9rem; }
+nav button.active { background: var(--card); color: var(--brand); }
+.segmented button.active { background: var(--brand); color: #fff; }
+
+main { flex: 1; }
+section { display: flex; flex-direction: column; gap: 10px; }
+#timer { font-size: 1.7rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.status .chip { flex: 1; text-align: center; max-width: none; }
+
+.board-wrap {
+  position: relative;
+  width: min(100%, max(260px, calc(100dvh - 370px)));
+  aspect-ratio: 1;
+  margin: 0 auto;
+}
+#board {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: var(--card);
+  border-radius: 16px;
+  box-shadow: 0 6px 24px rgb(79 43 216 / .15);
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  cursor: pointer;
+}
+#board .cell { fill: var(--card); stroke: var(--line); stroke-width: 2; }
+#board .cell.filled { fill: #e6defd; }
+#board .cell.hinted { fill: #ffe2b8; }
+#board .trail { fill: none; stroke: var(--brand); stroke-width: 38; stroke-linecap: round; stroke-linejoin: round; opacity: .85; }
+#board .wall { stroke: var(--ink); stroke-width: 12; stroke-linecap: round; }
+#board .dot { fill: var(--ink); stroke: #fff; stroke-width: 4; }
+#board .dot.done { fill: var(--accent); }
+#board text { fill: #fff; font-weight: 700; font-size: 34px; text-anchor: middle; dominant-baseline: central; pointer-events: none; }
+#board .head { fill: none; stroke: var(--accent); stroke-width: 7; }
+
+.win { position: absolute; inset: 0; display: grid; place-items: center; background: rgb(29 23 64 / .6); border-radius: 16px; text-align: center; }
+.win > div { background: var(--card); border-radius: 16px; padding: 14px 20px; display: flex; flex-direction: column; gap: 6px; max-width: 92%; }
+.win p { margin: 0; }
+.win-title { font-weight: 700; font-size: 1.15rem; }
+.win-time { font-size: 2.2rem; font-weight: 800; color: var(--brand); }
+
+#message { margin: 0; min-height: 1.4em; text-align: center; font-size: .9rem; color: var(--brand); }
+.actions { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.actions button { display: flex; flex-direction: column; align-items: center; padding: 6px 2px; }
+.actions span { font-size: .75rem; }
+.rules, .muted { margin: 0; color: var(--muted); font-size: .8rem; text-align: center; }
+
+#rank-list, #trophy-list { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; }
+#rank-list li, #trophy-list li { display: flex; align-items: center; gap: 10px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; }
+#rank-list .pos { width: 2em; font-weight: 800; color: var(--brand); }
+.grow { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.grow small { display: block; color: var(--muted); }
+#rank-list li.mine { border-color: var(--brand); }
+.score { display: flex; flex-direction: column; align-items: center; }
+.score b { font-size: 2rem; color: #107c10; }
+#trophy-list .icon { font-size: 1.7rem; }
+#trophy-list li.locked { opacity: .55; }
+#trophy-list li.locked .icon { filter: grayscale(1); }
+.g { font-weight: 800; color: #107c10; white-space: nowrap; }
+
+@media (max-width: 360px) {
+  .status { gap: 4px; }
+  .status .chip { padding: 4px 2px; font-size: .75rem; }
+}
+
+@media (max-height: 650px) {
+  body { gap: 6px; padding-top: max(6px, env(safe-area-inset-top)); }
+  section { gap: 6px; }
+  h1 { font-size: 1.4rem; line-height: 1.2; }
+  nav button, .segmented button { padding: 4px 2px; }
+  #timer { font-size: 1.4rem; }
+}
+
+footer { text-align: center; font-size: .75rem; }
+footer a { color: var(--muted); }
+
+#toast {
+  position: fixed;
+  left: 50%;
+  bottom: 18px;
+  width: min(360px, calc(100% - 24px));
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 18px 10px 10px;
+  border-radius: 999px;
+  background: #1c1c1c;
+  color: #fff;
+  box-shadow: 0 8px 30px rgb(0 0 0 / .35);
+  transform: translate(-50%, 160%);
+  visibility: hidden;
+  transition: transform .4s, visibility .4s;
+  pointer-events: none;
+}
+#toast.show { transform: translate(-50%, 0); visibility: visible; }
+#toast .icon { display: grid; place-items: center; width: 46px; height: 46px; flex: none; border-radius: 50%; background: #107c10; font-size: 1.5rem; }
+#toast small { display: block; opacity: .75; }
+
+dialog { border: 0; border-radius: 18px; padding: 20px; width: min(340px, calc(100% - 24px)); color: var(--ink); }
+dialog::backdrop { background: rgb(29 23 64 / .65); }
+dialog form { display: flex; flex-direction: column; gap: 10px; text-align: center; }
+input { font: inherit; padding: 12px; border-radius: 12px; border: 2px solid var(--line); text-align: center; }
+</style>
+</head>
+<body>
+  <header>
+    <h1>Zip<span>.</span></h1>
+    <button id="player" type="button" class="chip">👤 Jogador</button>
+  </header>
+
+  <nav aria-label="Telas">
+    <button type="button" data-view="game" class="active">Jogar</button>
+    <button type="button" data-view="ranking">Ranking</button>
+    <button type="button" data-view="trophies">Conquistas</button>
+  </nav>
+
+  <main>
+    <section id="view-game">
+      <div class="segmented" id="modes"></div>
+      <div class="status">
+        <span id="level" class="chip"></span>
+        <span id="timer" role="timer">00:00</span>
+        <span id="count" class="chip"></span>
+      </div>
+      <div class="board-wrap">
+        <svg id="board" role="img" aria-label="Tabuleiro do Zip"></svg>
+        <div id="win" class="win" hidden>
+          <div>
+            <p class="win-title">🎉 Missão cumprida!</p>
+            <p id="win-time" class="win-time"></p>
+            <p id="win-info"></p>
+            <button type="button" id="next" class="primary">Próxima missão</button>
+            <button type="button" id="see-ranking">Ver ranking</button>
+          </div>
+        </div>
+      </div>
+      <p id="message" aria-live="polite"></p>
+      <div class="actions">
+        <button type="button" id="undo">↩️<span>Desfazer</span></button>
+        <button type="button" id="restart">🔄<span>Reiniciar</span></button>
+        <button type="button" id="hint">💡<span>Dica</span></button>
+        <button type="button" id="new">✨<span>Novo jogo</span></button>
+      </div>
+      <p class="rules">Comece no <b>1</b>, ligue os números em ordem, preencha <b>todas</b> as casas e termine no último número. Linhas grossas são paredes.</p>
+    </section>
+
+    <section id="view-ranking" hidden>
+      <div class="segmented" id="rank-modes"></div>
+      <p id="rank-source" class="muted"></p>
+      <ol id="rank-list"></ol>
+    </section>
+
+    <section id="view-trophies" hidden>
+      <div class="score"><b id="gamerscore">0 G</b><span id="trophy-count" class="muted"></span></div>
+      <ul id="trophy-list"></ul>
+    </section>
+  </main>
+
+  <footer><a href="https://app.devin.ai/sessions/8909629a07804b27ab1e2275f6f078d6" target="_blank" rel="noopener">Pedir alterações</a></footer>
+
+  <div id="toast" role="status" aria-live="polite"></div>
+
+  <dialog id="name-dialog">
+    <form id="name-form">
+      <h2>Quem vai jogar?</h2>
+      <p class="muted">Seu nome aparece no ranking.</p>
+      <input id="name-input" name="name" maxlength="20" autocomplete="nickname" placeholder="Seu nome" required>
+      <button type="submit" class="primary">Jogar</button>
+    </form>
+  </dialog>
+
+  <script type="module">
+const LEVELS = {
+  facil: { label: 'Fácil', size: 5, numbers: 7, walls: 0 },
+  medio: { label: 'Médio', size: 6, numbers: 8, walls: 5 },
+  dificil: { label: 'Difícil', size: 7, numbers: 9, walls: 10 },
+};
+
+const MODES = { facil: 'Fácil', medio: 'Médio', dificil: 'Difícil', aleatorio: 'Aleatório' };
+
+const pick = (list, rng) => list[Math.floor(rng() * list.length)];
+
+function rollLevel(mode, rng = Math.random) {
+  return mode === 'aleatorio' ? pick(Object.keys(LEVELS), rng) : mode;
+}
+
+function neighbors(cell, size) {
+  const row = Math.floor(cell / size);
+  const col = cell % size;
+  const out = [];
+  if (row > 0) out.push(cell - size);
+  if (row < size - 1) out.push(cell + size);
+  if (col > 0) out.push(cell - 1);
+  if (col < size - 1) out.push(cell + 1);
+  return out;
+}
+
+const wallKey = (a, b) => (a < b ? `${a}-${b}` : `${b}-${a}`);
+
+// Caminho hamiltoniano aleatório: parte de um zigue-zague e aplica movimentos "backbite".
+function randomHamiltonianPath(size, rng = Math.random) {
+  const path = [];
+  for (let row = 0; row < size; row++) {
+    for (let i = 0; i < size; i++) path.push(row * size + (row % 2 ? size - 1 - i : i));
+  }
+  for (let step = 0; step < size * size * 60; step++) {
+    const atHead = rng() < 0.5;
+    if (!atHead) path.reverse();
+    const next = pick(neighbors(path[0], size), rng);
+    const i = path.indexOf(next);
+    if (i > 1) path.splice(0, i, ...path.slice(0, i).reverse());
+    if (!atHead) path.reverse();
+  }
+  return path;
+}
+
+function generatePuzzle(level, rng = Math.random) {
+  const config = LEVELS[level];
+  const { size } = config;
+  const solution = randomHamiltonianPath(size, rng);
+  const last = solution.length - 1;
+
+  const gap = last / (config.numbers - 1);
+  const numbers = {};
+  for (let n = 0; n < config.numbers; n++) {
+    const jitter = n === 0 || n === config.numbers - 1 ? 0 : (rng() - 0.5) * gap * 0.6;
+    numbers[solution[Math.round(n * gap + jitter)]] = n + 1;
+  }
+
+  const used = new Set(solution.slice(1).map((cell, i) => wallKey(cell, solution[i])));
+  const free = [];
+  for (let cell = 0; cell < size * size; cell++) {
+    for (const other of neighbors(cell, size)) {
+      if (other > cell && !used.has(wallKey(cell, other))) free.push(wallKey(cell, other));
+    }
+  }
+  const walls = new Set();
+  while (walls.size < config.walls && free.length) {
+    walls.add(free.splice(Math.floor(rng() * free.length), 1)[0]);
+  }
+
+  return { level, size, numbers, walls, solution, last: config.numbers };
+}
+
+const startCell = (puzzle) => puzzle.solution[0];
+
+function canExtend(puzzle, path, cell) {
+  if (!path.length) return cell === startCell(puzzle);
+  const head = path[path.length - 1];
+  if (puzzle.numbers[head] === puzzle.last) return false;
+  if (path.includes(cell)) return false;
+  if (!neighbors(head, puzzle.size).includes(cell)) return false;
+  if (puzzle.walls.has(wallKey(head, cell))) return false;
+  const number = puzzle.numbers[cell];
+  if (!number) return true;
+  const reached = path.filter((c) => puzzle.numbers[c]).length;
+  return number === reached + 1;
+}
+
+function isSolved(puzzle, path) {
+  if (path.length !== puzzle.size * puzzle.size) return false;
+  if (puzzle.numbers[path[path.length - 1]] !== puzzle.last) return false;
+  return path.every((cell, i) => canExtend(puzzle, path.slice(0, i), cell));
+}
+
+// Volta até onde o caminho coincide com a solução e avança uma casa.
+function applyHint(puzzle, path) {
+  let same = 0;
+  while (same < path.length && path[same] === puzzle.solution[same]) same++;
+  return puzzle.solution.slice(0, same + 1);
+}
+
+function formatTime(ms) {
+  const total = Math.floor(ms / 1000);
+  const pad = (n) => String(n).padStart(2, '0');
+  return `${pad(Math.floor(total / 60))}:${pad(total % 60)}`;
+}
+
+function compareScores(a, b) {
+  return Boolean(a.hints) - Boolean(b.hints) || a.time - b.time;
+}
+
+const ACHIEVEMENTS = [
+  { id: 'primeira', icon: '🚌', name: 'Primeira Viagem', text: 'Complete sua primeira missão.', g: 5, test: (s) => s.total >= 1 },
+  { id: 'facil', icon: '🥉', name: 'Aquecimento', text: 'Complete um desafio Fácil.', g: 10, test: (s) => s.facil >= 1 },
+  { id: 'medio', icon: '🥈', name: 'Subindo o Nível', text: 'Complete um desafio Médio.', g: 20, test: (s) => s.medio >= 1 },
+  { id: 'dificil', icon: '🥇', name: 'Casca Grossa', text: 'Complete um desafio Difícil.', g: 30, test: (s) => s.dificil >= 1 },
+  { id: 'relampago', icon: '⚡', name: 'Relâmpago', text: 'Complete um Fácil em menos de 30 segundos, sem dicas.', g: 25, test: (s, r) => r.level === 'facil' && r.time < 30000 && !r.hints },
+  { id: 'perfeito', icon: '🎯', name: 'Sem Dar Ré', text: 'Complete uma missão sem voltar nenhuma casa e sem dicas.', g: 30, test: (s, r) => !r.backtracked && !r.hints },
+  { id: 'cabeca', icon: '🧠', name: 'Cabeça Fria', text: 'Complete um Difícil sem usar dicas.', g: 50, test: (s, r) => r.level === 'dificil' && !r.hints },
+  { id: 'sorte', icon: '🎲', name: 'Sorte Lançada', text: 'Complete 3 missões no modo Aleatório.', g: 25, test: (s) => s.aleatorio >= 3 },
+  { id: 'frequente', icon: '🎫', name: 'Passageiro Frequente', text: 'Complete 10 missões.', g: 50, test: (s) => s.total >= 10 },
+  { id: 'mestre', icon: '👑', name: 'Mestre do Zip', text: 'Complete um Difícil em menos de 90 segundos, sem dicas.', g: 75, test: (s, r) => r.level === 'dificil' && r.time < 90000 && !r.hints },
+];
+
+const emptyProgress = () => ({
+  stats: { total: 0, facil: 0, medio: 0, dificil: 0, aleatorio: 0 },
+  unlocked: {},
+});
+
+function registerWin(progress, result, now = Date.now()) {
+  const stats = { ...progress.stats };
+  stats.total++;
+  stats[result.level]++;
+  if (result.mode === 'aleatorio') stats.aleatorio++;
+  const fresh = ACHIEVEMENTS.filter((a) => !progress.unlocked[a.id] && a.test(stats, result));
+  const unlocked = { ...progress.unlocked };
+  for (const a of fresh) unlocked[a.id] = now;
+  return { progress: { stats, unlocked }, fresh };
+}
+
+const gamerscore = (unlocked) =>
+  ACHIEVEMENTS.reduce((sum, a) => sum + (unlocked[a.id] ? a.g : 0), 0);
+
+
+const $ = (id) => document.getElementById(id);
+const board = $('board');
+
+const store = {
+  get(key, fallback) {
+    try {
+      return JSON.parse(localStorage.getItem(`zip:${key}`)) ?? fallback;
+    } catch {
+      return fallback;
+    }
+  },
+  set(key, value) {
+    try {
+      localStorage.setItem(`zip:${key}`, JSON.stringify(value));
+    } catch {
+      // armazenamento indisponível (ex.: modo privado)
+    }
+  },
+};
+
+let name = store.get('name', '');
+let mode = Object.hasOwn(MODES, store.get('mode')) ? store.get('mode') : 'facil';
+let rankMode = mode;
+let puzzle;
+let path = [];
+let cells = [];
+let startedAt = null;
+let finished = false;
+let hints = 0;
+let backtracked = false;
+let ticker;
+
+const progressKey = () => `progress:${name.toLocaleLowerCase('pt-BR')}`;
+const loadProgress = () => store.get(progressKey(), emptyProgress());
+
+function el(tag, attrs = {}, text) {
+  const node = tag.startsWith('svg:')
+    ? document.createElementNS('http://www.w3.org/2000/svg', tag.slice(4))
+    : document.createElement(tag);
+  for (const [key, value] of Object.entries(attrs)) node.setAttribute(key, value);
+  if (text !== undefined) node.textContent = text;
+  return node;
+}
+
+const center = (cell) => [(cell % puzzle.size) * 100 + 50, Math.floor(cell / puzzle.size) * 100 + 50];
+
+function buildBoard() {
+  const { size } = puzzle;
+  board.replaceChildren();
+  board.setAttribute('viewBox', `-6 -6 ${size * 100 + 12} ${size * 100 + 12}`);
+  cells = [];
+  for (let cell = 0; cell < size * size; cell++) {
+    const [x, y] = center(cell);
+    cells.push(el('svg:rect', { class: 'cell', x: x - 50, y: y - 50, width: 100, height: 100, rx: 10, 'data-cell': cell }));
+  }
+  board.append(...cells, el('svg:polyline', { class: 'trail' }), el('svg:circle', { class: 'head', r: 30 }));
+  for (const key of puzzle.walls) {
+    const [a, b] = key.split('-').map(Number);
+    const [ax, ay] = center(a);
+    const [bx, by] = center(b);
+    const mx = (ax + bx) / 2;
+    const my = (ay + by) / 2;
+    const vertical = ay === by;
+    board.append(el('svg:line', {
+      class: 'wall',
+      x1: vertical ? mx : mx - 46,
+      y1: vertical ? my - 46 : my,
+      x2: vertical ? mx : mx + 46,
+      y2: vertical ? my + 46 : my,
+    }));
+  }
+  for (const [cell, number] of Object.entries(puzzle.numbers)) {
+    const [x, y] = center(Number(cell));
+    board.append(el('svg:circle', { class: 'dot', cx: x, cy: y, r: 28, 'data-number': cell }), el('svg:text', { x, y }, number));
+  }
+}
+
+function render(hinted) {
+  const filled = new Set(path);
+  cells.forEach((rect, cell) => {
+    rect.classList.toggle('filled', filled.has(cell));
+    rect.classList.toggle('hinted', cell === hinted || (!path.length && cell === startCell(puzzle)));
+  });
+  board.querySelector('.trail').setAttribute('points', (path.length === 1 ? [path[0], path[0]] : path).map((c) => center(c).join(',')).join(' '));
+  for (const dot of board.querySelectorAll('.dot')) dot.classList.toggle('done', filled.has(Number(dot.dataset.number)));
+  const head = board.querySelector('.head');
+  head.style.display = path.length ? '' : 'none';
+  if (path.length) {
+    const [cx, cy] = center(path[path.length - 1]);
+    head.setAttribute('cx', cx);
+    head.setAttribute('cy', cy);
+  }
+  $('count').textContent = `${path.length}/${puzzle.size ** 2} casas`;
+  $('undo').disabled = finished || !path.length;
+  $('restart').disabled = finished || !path.length;
+  $('hint').disabled = finished;
+}
+
+const elapsed = () => (startedAt === null ? 0 : Date.now() - startedAt);
+const showTime = () => ($('timer').textContent = formatTime(elapsed()));
+
+function startClock() {
+  if (startedAt !== null) return;
+  startedAt = Date.now();
+  ticker = setInterval(showTime, 250);
+}
+
+function newMission() {
+  clearInterval(ticker);
+  puzzle = generatePuzzle(rollLevel(mode));
+  path = [];
+  startedAt = null;
+  finished = false;
+  hints = 0;
+  backtracked = false;
+  const { label, size } = LEVELS[puzzle.level];
+  $('level').textContent = `${mode === 'aleatorio' ? '🎲 ' : ''}${label} ${size}×${size}`;
+  $('timer').textContent = '00:00';
+  $('message').textContent = 'Toque no 1 e arraste.';
+  $('win').hidden = true;
+  buildBoard();
+  render();
+}
+
+function changed(hinted) {
+  render(hinted);
+  const head = path[path.length - 1];
+  const full = path.length === puzzle.size ** 2;
+  $('message').textContent = puzzle.numbers[head] === puzzle.last && !full
+    ? 'O último número é o fim da linha: volte e preencha o resto.'
+    : '';
+  if (isSolved(puzzle, path)) win();
+}
+
+function visit(cell, tapped) {
+  if (finished) return;
+  const index = path.indexOf(cell);
+  if (index >= 0) {
+    // ao arrastar, só a casa anterior desfaz; um toque volta até qualquer casa
+    if (index === path.length - 1 || (!tapped && index !== path.length - 2)) return;
+    path.length = index + 1;
+    backtracked = true;
+  } else if (canExtend(puzzle, path, cell)) {
+    startClock();
+    path.push(cell);
+    navigator.vibrate?.(8);
+  } else {
+    if (tapped && !path.length) $('message').textContent = 'Comece pelo número 1.';
+    return;
+  }
+  changed();
+}
+
+function cellAt(x, y) {
+  const matrix = board.getScreenCTM();
+  if (!matrix) return null;
+  const point = new DOMPoint(x, y).matrixTransform(matrix.inverse());
+  const col = Math.floor(point.x / 100);
+  const row = Math.floor(point.y / 100);
+  if (col < 0 || row < 0 || col >= puzzle.size || row >= puzzle.size) return null;
+  const inside = [point.x - col * 100, point.y - row * 100].every((v) => v > 8 && v < 92);
+  return inside ? row * puzzle.size + col : null;
+}
+
+let drag = null;
+
+board.addEventListener('pointerdown', (event) => {
+  if (!event.isPrimary || event.button > 0) return;
+  event.preventDefault();
+  try {
+    board.setPointerCapture(event.pointerId);
+  } catch {
+    // ponteiro já liberado
+  }
+  drag = { id: event.pointerId, x: event.clientX, y: event.clientY };
+  const cell = cellAt(drag.x, drag.y);
+  if (cell !== null) visit(cell, true);
+});
+
+// amostra o trecho percorrido para um gesto rápido não pular casas
+function dragTo(x, y) {
+  const step = board.clientWidth / puzzle.size / 6;
+  const samples = Math.max(1, Math.ceil(Math.hypot(x - drag.x, y - drag.y) / step));
+  const { x: fromX, y: fromY } = drag;
+  Object.assign(drag, { x, y });
+  for (let i = 1; i <= samples && !finished; i++) {
+    const cell = cellAt(fromX + ((x - fromX) * i) / samples, fromY + ((y - fromY) * i) / samples);
+    if (cell !== null) visit(cell, false);
+  }
+}
+
+board.addEventListener('pointermove', (event) => {
+  if (drag?.id !== event.pointerId) return;
+  const coalesced = event.getCoalescedEvents?.() ?? [];
+  for (const { clientX, clientY } of coalesced.length ? coalesced : [event]) {
+    if (drag) dragTo(clientX, clientY);
+  }
+});
+
+for (const type of ['pointerup', 'pointercancel']) {
+  board.addEventListener(type, (event) => {
+    if (drag?.id === event.pointerId) drag = null;
+  });
+}
+
+$('undo').addEventListener('click', () => {
+  path.pop();
+  backtracked = true;
+  changed();
+});
+
+$('restart').addEventListener('click', () => {
+  path = [];
+  backtracked = true;
+  changed();
+  $('message').textContent = 'Caminho limpo. O cronômetro continua!';
+});
+
+$('hint').addEventListener('click', () => {
+  if (finished) return;
+  const before = path.length;
+  path = applyHint(puzzle, path);
+  hints++;
+  startClock();
+  changed(path[path.length - 1]);
+  if (path.length <= before && !finished) $('message').textContent = 'Voltei até o trecho certo e avancei uma casa.';
+});
+
+$('new').addEventListener('click', newMission);
+$('next').addEventListener('click', newMission);
+
+function newId() {
+  return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+}
+
+async function flushPending() {
+  for (const entry of store.get('pending', [])) {
+    const response = await fetch('api/ranking', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(entry),
+      signal: AbortSignal.timeout?.(4000),
+    });
+    if (!response.ok && response.status !== 400) throw new Error('servidor indisponível');
+    store.set('pending', store.get('pending', []).filter((e) => e.id !== entry.id));
+  }
+}
+
+let flushing = Promise.resolve();
+const sync = () => (flushing = flushing.catch(() => {}).then(flushPending));
+
+function win() {
+  finished = true;
+  drag = null;
+  clearInterval(ticker);
+  const time = Math.max(1, elapsed());
+  $('timer').textContent = formatTime(time);
+  render();
+
+  const result = { mode, level: puzzle.level, time, hints, backtracked };
+  const entry = { id: newId(), name, mode, level: puzzle.level, time, hints };
+  store.set('scores', [...store.get('scores', []), entry].slice(-300));
+  store.set('pending', [...store.get('pending', []), entry].slice(-100));
+  sync().catch(() => {});
+
+  const { progress, fresh } = registerWin(loadProgress(), result);
+  store.set(progressKey(), progress);
+  fresh.forEach(toast);
+
+  $('win-time').textContent = formatTime(time);
+  $('win-info').textContent = `${name} · ${LEVELS[puzzle.level].label}${hints ? ` · ${hints} dica(s)` : ''}`;
+  $('message').textContent = '';
+  $('win').hidden = false;
+  rankMode = mode;
+}
+
+const toasts = [];
+let toasting = false;
+
+function toast(achievement) {
+  toasts.push(achievement);
+  if (!toasting) nextToast();
+}
+
+function nextToast() {
+  const a = toasts.shift();
+  toasting = Boolean(a);
+  if (!a) return;
+  const body = el('div');
+  body.append(el('small', {}, 'Conquista desbloqueada!'), el('b', {}, `${a.g} G — ${a.name}`));
+  $('toast').replaceChildren(el('span', { class: 'icon' }, a.icon), body);
+  $('toast').classList.add('show');
+  setTimeout(() => {
+    $('toast').classList.remove('show');
+    setTimeout(nextToast, 450);
+  }, 2600);
+}
+
+function segmented(container, current, onPick) {
+  container.replaceChildren(...Object.entries(MODES).map(([key, label]) => {
+    const button = el('button', { type: 'button', 'data-mode': key, 'aria-pressed': key === current }, label);
+    button.classList.toggle('active', key === current);
+    button.addEventListener('click', () => onPick(key));
+    return button;
+  }));
+}
+
+function pickMode(key) {
+  mode = rankMode = key;
+  store.set('mode', mode);
+  segmented($('modes'), mode, pickMode);
+  newMission();
+}
+
+let rankRequest = 0;
+
+async function showRanking() {
+  const request = ++rankRequest;
+  segmented($('rank-modes'), rankMode, (key) => {
+    rankMode = key;
+    showRanking();
+  });
+  $('rank-source').textContent = 'Carregando…';
+  $('rank-list').replaceChildren();
+  let entries;
+  let source = 'Ranking geral';
+  try {
+    await sync();
+    const response = await fetch(`api/ranking?mode=${rankMode}`, { signal: AbortSignal.timeout?.(4000) });
+    if (!response.ok) throw new Error('falha');
+    entries = await response.json();
+    if (!Array.isArray(entries)) throw new Error('falha');
+  } catch {
+    entries = store.get('scores', []).filter((e) => e.mode === rankMode).sort(compareScores).slice(0, 20);
+    source = 'Sem conexão com o servidor: ranking deste aparelho';
+  }
+  if (request !== rankRequest) return;
+  $('rank-source').textContent = entries.length ? source : `${source} — ninguém por aqui ainda. Seja o primeiro!`;
+  $('rank-list').replaceChildren(...entries.map((entry, i) => {
+    const row = el('li');
+    row.classList.toggle('mine', entry.name === name);
+    const who = el('span', { class: 'grow' }, entry.name);
+    const details = [
+      entry.mode === 'aleatorio' ? LEVELS[entry.level].label : '',
+      entry.hints ? `💡 ${entry.hints} dica(s)` : '',
+    ].filter(Boolean).join(' · ');
+    if (details) who.append(el('small', {}, details));
+    row.append(el('span', { class: 'pos' }, ['🥇', '🥈', '🥉'][i] ?? `${i + 1}º`), who, el('b', {}, formatTime(entry.time)));
+    return row;
+  }));
+}
+
+function showTrophies() {
+  const { unlocked } = loadProgress();
+  $('gamerscore').textContent = `${gamerscore(unlocked)} G`;
+  $('trophy-count').textContent = `${Object.keys(unlocked).length} de ${ACHIEVEMENTS.length} conquistas de ${name || 'jogador'}`;
+  $('trophy-list').replaceChildren(...ACHIEVEMENTS.map((a) => {
+    const row = el('li', { class: unlocked[a.id] ? 'unlocked' : 'locked' });
+    const body = el('span', { class: 'grow' });
+    body.append(el('b', {}, a.name), el('small', {}, a.text));
+    row.append(el('span', { class: 'icon' }, unlocked[a.id] ? a.icon : '🔒'), body, el('span', { class: 'g' }, `${a.g} G`));
+    return row;
+  }));
+}
+
+function show(view) {
+  for (const button of document.querySelectorAll('nav button')) {
+    button.classList.toggle('active', button.dataset.view === view);
+  }
+  for (const section of document.querySelectorAll('main section')) section.hidden = section.id !== `view-${view}`;
+  if (view === 'ranking') showRanking();
+  if (view === 'trophies') showTrophies();
+}
+
+for (const button of document.querySelectorAll('nav button')) {
+  button.addEventListener('click', () => show(button.dataset.view));
+}
+$('see-ranking').addEventListener('click', () => show('ranking'));
+
+const dialog = $('name-dialog');
+
+function askName() {
+  $('name-input').value = name;
+  if (!dialog.open) dialog.showModal();
+}
+
+$('name-form').addEventListener('submit', (event) => {
+  event.preventDefault();
+  const value = $('name-input').value.trim().replace(/\s+/g, ' ');
+  if (!value) {
+    $('name-input').value = '';
+    $('name-input').reportValidity();
+    return;
+  }
+  const switched = name && value !== name;
+  name = value;
+  store.set('name', name);
+  $('player').textContent = `👤 ${name}`;
+  dialog.close();
+  if (switched) newMission();
+  show('game');
+});
+
+dialog.addEventListener('cancel', (event) => {
+  if (!name) event.preventDefault();
+});
+dialog.addEventListener('close', () => {
+  if (!name) askName();
+});
+$('player').addEventListener('click', askName);
+window.addEventListener('online', () => sync().catch(() => {}));
+
+pickMode(mode);
+if (name) $('player').textContent = `👤 ${name}`;
+sync().catch(() => {});
+askName();
+</script>
+</body>
+</html>
