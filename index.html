@@ -668,8 +668,8 @@ const ACHIEVEMENTS = [
   { id: 'frequente', icon: '🎫', name: 'Passageiro Frequente', text: 'Complete 10 partidas.', g: 50, test: (s) => s.total >= 10 },
   { id: 'mestre', icon: '👑', name: 'Trem Expresso', text: 'Complete uma partida Difícil em menos de 10 segundos, sem dicas.', g: 75, test: (s, r) => r.level === 'dificil' && r.time < 10000 && !r.hints },
   { id: 'apartamento', icon: '🏢', name: 'Criado em Apartamento', text: 'Utilize a sua primeira dica.', g: 5, test: (s, r) => r.hints > 0 },
-  { id: 'x1', icon: '🤝', name: 'Bora pro X1', text: 'Compartilhe seu tempo com alguém no WhatsApp.', g: 5 },
-  { id: 'cria', icon: '🏆', name: 'Aqui eu Sou Cria', text: 'Termine o dia com o menor tempo entre os participantes do grupo.', g: 15 },
+  { id: 'x1', icon: '🤝', name: 'Bora Pro X1?', text: 'Compartilhe seu tempo com alguém no WhatsApp.', g: 5 },
+  { id: 'cria', icon: '🏆', name: 'Aqui Eu Sou Cria', text: 'Termine o dia com o menor tempo entre os participantes do grupo.', g: 15 },
   { id: 'integracao', icon: '🚇', name: 'Integração Apertada', text: 'Complete uma partida Difícil em menos de 10 segundos, sem voltar nenhuma casa e sem dicas.', g: 150, test: (s, r) => r.level === 'dificil' && r.time < 10000 && !r.backtracked && !r.hints },
   { id: 'labuta', icon: '💼', name: 'Labuta Cotidiana', text: 'Entre no jogo por 5 dias seguidos.', g: 50, days: 5 },
   { id: 'adiantamento', icon: '💵', name: 'Adiantamento Humilde', text: 'Entre no jogo por 15 dias seguidos.', g: 100, days: 15 },
@@ -1613,6 +1613,8 @@ async function showRanking() {
   }));
 }
 
+const trophyDate = new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Sao_Paulo', day: '2-digit', month: '2-digit', year: 'numeric' });
+
 function showTrophies() {
   const { unlocked } = loadProgress();
   $('gamerscore').textContent = `${gamerscore(unlocked)} G`;
@@ -1622,6 +1624,10 @@ function showTrophies() {
     const row = el('li', { class: earned ? 'unlocked' : 'locked' });
     const body = el('span', { class: 'grow' });
     body.append(el('b', {}, a.name), el('small', {}, a.text));
+    if (earned) {
+      const date = new Date(unlocked[a.id]);
+      if (Number.isFinite(date.getTime())) body.append(el('small', {}, `Desbloqueada em ${trophyDate.format(date)}`));
+    }
     row.append(el('span', { class: 'icon' }, earned ? a.icon : '🔒'), body, el('span', { class: 'g' }, `${a.g} G`));
     return row;
   }));
