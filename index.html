@@ -285,7 +285,10 @@ textarea { text-align: left; resize: vertical; }
 /* fundo opaco: com o relógio parado, o tabuleiro não fica à vista */
 #name-dialog::backdrop, #feedback-dialog::backdrop, #settings-dialog::backdrop { background: var(--brand); }
 #settings-dialog label { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 44px; cursor: pointer; }
-#settings-dialog input { width: 20px; height: 20px; margin: 0; accent-color: var(--brand); }
+#settings-dialog input[type="checkbox"] { width: 20px; height: 20px; margin: 0; accent-color: var(--brand); }
+#settings-dialog .sync-controls { display: grid; gap: 8px; margin-top: 14px; }
+#settings-dialog .sync-controls h3, #settings-dialog .sync-controls p { margin: 0; }
+#settings-dialog .sync-controls label { justify-content: center; min-height: auto; }
 #feedback-done { display: flex; flex-direction: column; gap: 10px; text-align: center; }
 #feedback-error { margin: 0; color: var(--error); font-size: .85rem; }
 @media (max-height: 500px) {
@@ -393,7 +396,7 @@ textarea { text-align: left; resize: vertical; }
     </section>
   </main>
 
-  <footer><button type="button" id="feedback-open">Enviar sugestão</button> · <span id="version">v8</span></footer>
+  <footer><button type="button" id="feedback-open">Enviar sugestão</button> · <span id="version">v9</span></footer>
 
   <div id="toast" role="status" aria-live="polite"></div>
 
@@ -414,6 +417,20 @@ textarea { text-align: left; resize: vertical; }
       <label>Vibração ao tocar <input id="vibrate" type="checkbox" role="switch"></label>
       <button class="primary">Fechar</button>
     </form>
+    <section class="sync-controls" aria-labelledby="sync-title">
+      <h3 id="sync-title">Sincronizar aparelhos</h3>
+      <p id="sync-status" class="muted" role="status"></p>
+      <button type="button" id="sync-pair">Conectar outro aparelho</button>
+      <p id="sync-code" role="status" hidden></p>
+      <button type="button" id="sync-copy" hidden>Copiar código</button>
+      <button type="button" id="sync-now" hidden>Sincronizar agora</button>
+      <button type="button" id="sync-unlink" hidden>Desvincular este aparelho</button>
+      <form id="sync-claim">
+        <label for="sync-input">Usar código de outro aparelho</label>
+        <input id="sync-input" type="text" required maxlength="16" placeholder="XXXX-XXXX" autocomplete="off" autocapitalize="characters" spellcheck="false">
+        <button type="submit" id="sync-connect">Conectar</button>
+      </form>
+    </section>
   </dialog>
 
   <dialog id="feedback-dialog" aria-labelledby="feedback-title">
@@ -681,7 +698,9 @@ const emptyProgress = () => ({
   stats: { total: 0, facil: 0, medio: 0, dificil: 0, aleatorio: 0 },
   unlocked: {},
   streak: { current: 0, best: 0, lastDate: '' },
-  groupDays: [],
+  days: [],
+  dailyPending: [],
+  dailyChecked: [],
 });
 
 function award(progress, qualifies, now = Date.now()) {
@@ -694,12 +713,10 @@ function award(progress, qualifies, now = Date.now()) {
 
 function registerVisit(progress, now = Date.now()) {
   const day = today(new Date(now));
-  const yesterday = today(new Date(now - DAY_MS));
-  const { current, best, lastDate } = progress.streak;
-  const next = lastDate === day ? current : lastDate === yesterday ? current + 1 : 1;
-  const streak = { current: next, best: Math.max(best, next), lastDate: day };
+  const days = progress.days.includes(day) ? progress.days : [...progress.days, day].sort();
+  const streak = streakFromDays(days, progress.streak.best);
   return award(
-    lastDate === day ? progress : { ...progress, streak },
+    days === progress.days ? progress : { ...progress, days, streak },
     (a) => a.days !== undefined && streak.best >= a.days,
     now,
   );
@@ -808,9 +825,120 @@ const isObject = (value) => value !== null && typeof value === 'object' && !Arra
 const isScore = (e) =>
   isObject(e) && typeof e.id === 'string' && typeof e.name === 'string' && Object.hasOwn(MODES, e.mode)
   && Object.hasOwn(LEVELS, e.level) && Number.isFinite(e.time) && Number.isFinite(e.hints);
-const isGroupDay = (e) =>
-  isObject(e) && typeof e.date === 'string' && isDaily(e.date)
-  && Object.hasOwn(LEVELS, e.level) && isRoom(e.room) && typeof e.name === 'string' && Boolean(e.name);
+
+// BEGIN SYNC PROFILE
+const SYNC_STATS = ['total', 'facil', 'medio', 'dificil', 'aleatorio'];
+const SYNC_ACHIEVEMENTS = ['primeira', 'facil', 'medio', 'dificil', 'relampago', 'perfeito', 'cabeca', 'sorte', 'frequente', 'mestre', 'apartamento', 'x1', 'cria', 'integracao', 'labuta', 'adiantamento', 'quintodia', 'ferias'];
+const PROFILE_DAY_MS = 86_400_000;
+const isSyncKey = (value) => typeof value === 'string' && /^[A-Za-z0-9_-]{43}$/.test(value);
+const validStamp = (value) => Number.isSafeInteger(value) && value >= 0 && value <= 8_640_000_000_000_000;
+const countOf = (value) => Number.isSafeInteger(value) && value >= 0 ? value : 0;
+const stampOf = (value) => validStamp(value) ? value : 0;
+const profileName = (value) => typeof value === 'string' ? value.trim().replace(/\s+/g, ' ').slice(0, 20) : '';
+const isoDay = (ms) => new Date(ms).toISOString().slice(0, 10);
+const isProfileDay = (day) => {
+  if (typeof day !== 'string' || !isDaily(day)) return false;
+  const ms = Date.parse(day);
+  return Number.isFinite(ms) && isoDay(ms) === day;
+};
+const uniqueDays = (days) => [...new Set(days.filter(isProfileDay))].sort();
+
+function streakFromDays(days, best = 0) {
+  let previous = -Infinity;
+  let current = 0;
+  for (const day of days) {
+    const ms = Date.parse(day);
+    current = ms - previous === PROFILE_DAY_MS ? current + 1 : 1;
+    best = Math.max(best, current);
+    previous = ms;
+  }
+  return { current, best, lastDate: days[days.length - 1] ?? '' };
+}
+
+function visitDays(progress) {
+  if (Array.isArray(progress.days)) return uniqueDays(progress.days);
+  const { lastDate, current } = progress.streak ?? {};
+  if (!isProfileDay(lastDate)) return [];
+  const end = Date.parse(lastDate);
+  const length = Math.max(1, Math.min(countOf(current), 3660));
+  return Array.from({ length }, (_, i) => isoDay(end - (length - 1 - i) * PROFILE_DAY_MS)).filter(isProfileDay);
+}
+
+const pendingId = ({ date, level, room }) => `${date}|${level}|${room}`;
+const compareText = (a, b) => a < b ? -1 : a > b ? 1 : 0;
+const hasTextKey = (object, key) => typeof key === 'string' && Object.hasOwn(object, key);
+
+function mergePending(a, b, checked) {
+  const joined = new Map();
+  for (const entry of [...(Array.isArray(a) ? a : []), ...(Array.isArray(b) ? b : [])]) {
+    if (!entry || !isProfileDay(entry.date) || !hasTextKey(LEVELS, entry.level) || !isRoom(entry.room)) continue;
+    const { date, level, room } = entry;
+    const name = profileName(entry.name);
+    const id = pendingId(entry);
+    if (!checked.has(id) && (!joined.has(id) || (name && (!joined.get(id).name || name < joined.get(id).name)))) joined.set(id, { date, level, room, name });
+  }
+  return [...joined.values()].sort((x, y) => compareText(pendingId(x), pendingId(y)));
+}
+
+function mergeProgress(a = {}, b = {}) {
+  const stats = Object.fromEntries(SYNC_STATS.map((id) => [id, Math.max(countOf(a.stats?.[id]), countOf(b.stats?.[id]))]));
+  const unlocked = {};
+  for (const id of SYNC_ACHIEVEMENTS) {
+    const dates = [a.unlocked?.[id], b.unlocked?.[id]].filter(validStamp);
+    if (dates.length) unlocked[id] = Math.min(...dates);
+  }
+  const days = uniqueDays([...visitDays(a), ...visitDays(b)]);
+  const streak = streakFromDays(days, Math.max(countOf(a.streak?.best), countOf(b.streak?.best)));
+  const checked = new Set([a.dailyChecked, b.dailyChecked].flatMap((entries) => Array.isArray(entries) ? entries : [])
+    .filter((id) => {
+      if (typeof id !== 'string') return false;
+      const [date, level, room, extra] = id.split('|');
+      return extra === undefined && isProfileDay(date) && Object.hasOwn(LEVELS, level) && isRoom(room);
+    }));
+  const dailyPending = mergePending(a.dailyPending ?? a.groupDays, b.dailyPending ?? b.groupDays, checked);
+  return { stats, unlocked, days, streak, dailyPending, dailyChecked: [...checked].sort() };
+}
+
+const scoreAt = ({ id, date }) => stampOf((typeof date === 'string' && Date.parse(date)) || parseInt(id.split('-')[0], 36));
+
+function profileScore(value) {
+  if (!value || !isId(value.id) || !hasTextKey(MODES, value.mode) || !hasTextKey(LEVELS, value.level)
+    || !profileName(value.name) || !Number.isSafeInteger(value.time) || value.time < 1 || value.time > PROFILE_DAY_MS
+    || !Number.isSafeInteger(value.hints) || value.hints < 0) return null;
+  const { id, mode, level, time, hints } = value;
+  return { id, name: profileName(value.name), mode, level, time, hints,
+    date: new Date(scoreAt(value)).toISOString(), ...(isSeed(value.seed) && { seed: value.seed }),
+    ...(isRoom(value.room) && { room: value.room }), ...(value.board === true && { board: true }) };
+}
+
+function mergeProfile(a = {}, b = {}) {
+  const pick = (left, at, right, bt) => bt > at || (bt === at && right > left) ? [right, bt] : [left, at];
+  const aName = profileName(a.name), bName = profileName(b.name);
+  const [name, nameAt] = pick(aName, aName ? stampOf(a.nameAt) : -1, bName, bName ? stampOf(b.nameAt) : -1);
+  const roomOf = (profile) => typeof profile.room === 'string' ? normalizeRoom(profile.room) : '';
+  const [room, roomAt] = pick(roomOf(a), stampOf(a.roomAt), roomOf(b), stampOf(b.roomAt));
+  const scores = new Map();
+  for (const raw of [...(Array.isArray(a.scores) ? a.scores : []), ...(Array.isArray(b.scores) ? b.scores : [])]) {
+    const score = profileScore(raw);
+    if (!score) continue;
+    const old = scores.get(score.id);
+    if (!old || score.date > old.date || (score.date === old.date && JSON.stringify(score) > JSON.stringify(old))) scores.set(score.id, score);
+  }
+  const profiles = new Map();
+  for (const source of [a.progressByName, b.progressByName]) {
+    if (!source || typeof source !== 'object' || Array.isArray(source)) continue;
+    for (const [nickname, progress] of Object.entries(source)) {
+      const key = profileName(nickname).toLocaleLowerCase('pt-BR');
+      if (key && progress && typeof progress === 'object' && !Array.isArray(progress)) {
+        profiles.set(key, mergeProgress(profiles.get(key), progress));
+      }
+    }
+  }
+  return { name, nameAt: Math.max(nameAt, 0), room, roomAt,
+    scores: [...scores.values()].sort((x, y) => compareText(y.date, x.date) || compareText(x.id, y.id)).slice(0, 300),
+    progressByName: Object.fromEntries([...profiles].sort(([x], [y]) => compareText(x, y))) };
+}
+// END SYNC PROFILE
 
 // Leitura tolerante: qualquer dado salvo fora do formato vira o valor padrão.
 function createStore(getStorage) {
@@ -837,16 +965,25 @@ function createStore(getStorage) {
       const value = get(key);
       return typeof value === 'boolean' ? value : fallback;
     },
-    clearProgress() {
+    remove(key) {
       try {
+        getStorage().removeItem(`zip:${key}`);
+      } catch {
+        // armazenamento indisponível
+      }
+    },
+    stamp(key) {
+      return stampOf(get(key));
+    },
+    progressByName() {
+      try {
+        const prefix = 'zip:progress:';
         const storage = getStorage();
         const keys = Array.from({ length: storage.length }, (_, i) => storage.key(i));
-        for (const key of keys) {
-          if (key === 'zip:scores' || key === 'zip:pending' || key?.startsWith('zip:progress:')) storage.removeItem(key);
-        }
-        return true;
+        return Object.fromEntries(keys.filter((key) => key?.startsWith(prefix) && key.length > prefix.length)
+          .map((key) => [key.slice(prefix.length), this.progress(key.slice(4))]));
       } catch {
-        return false;
+        return {};
       }
     },
     scores(key) {
@@ -855,25 +992,12 @@ function createStore(getStorage) {
     },
     progress(key) {
       const value = get(key);
-      const progress = emptyProgress();
-      if (!isObject(value)) return progress;
-      for (const stat of Object.keys(progress.stats)) {
-        if (Number.isInteger(value.stats?.[stat])) progress.stats[stat] = value.stats[stat];
+      if (!isObject(value)) return emptyProgress();
+      const progress = mergeProgress(value);
+      if (Array.isArray(value.groupDays)) {
+        for (const day of mergePending(value.groupDays, [], new Set())) this.set(ownedDayKey(key, day), true);
+        this.set(key, progress);
       }
-      for (const { id } of ACHIEVEMENTS) {
-        if (Number.isFinite(value.unlocked?.[id])) progress.unlocked[id] = value.unlocked[id];
-      }
-      if (isObject(value.streak)) {
-        const { current, best, lastDate } = value.streak;
-        if (Number.isSafeInteger(current) && current > 0 && Number.isSafeInteger(best) && best >= current
-          && typeof lastDate === 'string' && isDaily(lastDate)) {
-          const date = new Date(lastDate);
-          if (Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === lastDate) {
-            progress.streak = { current, best, lastDate };
-          }
-        }
-      }
-      if (Array.isArray(value.groupDays)) progress.groupDays = value.groupDays.filter(isGroupDay);
       return progress;
     },
   };
@@ -889,14 +1013,14 @@ const hintButton = $('hint');
 const settings = $('settings-dialog');
 
 const store = createStore(() => localStorage);
-if (store.text('resetVersion') !== 'v8' && store.clearProgress()) store.set('resetVersion', 'v8');
+if (store.text('resetVersion') !== 'v8') store.set('resetVersion', 'v8');
 
 const newId = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
 
 const playerId = store.text('playerId') || newId();
 store.set('playerId', playerId);
 
-let name = store.text('name').trim().slice(0, 20);
+let name = profileName(store.text('name'));
 let mode = Object.hasOwn(MODES, store.text('mode')) ? store.text('mode') : 'facil';
 let rankMode = mode;
 let room = normalizeRoom(store.text('room'));
@@ -934,7 +1058,10 @@ function showStreak({ streak } = loadProgress()) {
 }
 
 function saveProgress(previous, { progress, fresh }, key = progressKey()) {
-  if (progress !== previous) store.set(key, progress);
+  if (progress !== previous) {
+    store.set(key, progress);
+    queueProfileSync();
+  }
   if (key === progressKey()) {
     fresh.forEach(toast);
     if (fresh.length && view === 'trophies') showTrophies();
@@ -959,13 +1086,13 @@ function recordVisit() {
   checkGroupDays();
 }
 
-const sameGroupDay = (a, b) => a.date === b.date && a.level === b.level && a.room === b.room;
+const ownedDayKey = (key, day) => `own:${key}:${pendingId(day)}`;
 
 function rememberGroupDay(progress, entry, now) {
   if (!entry.room || entry.seed !== today(new Date(now)) || Object.hasOwn(progress.unlocked, 'cria')) return progress;
   const day = { date: entry.seed, level: entry.level, room: entry.room, name: entry.name };
-  if (progress.groupDays.some((saved) => sameGroupDay(day, saved))) return progress;
-  return { ...progress, groupDays: [...progress.groupDays, day] };
+  store.set(ownedDayKey(progressKey(), day), true);
+  return { ...progress, dailyPending: mergePending(progress.dailyPending, [day], new Set(progress.dailyChecked)) };
 }
 
 const checkingGroupDays = new Set();
@@ -974,9 +1101,9 @@ async function checkGroupDays() {
   if (!name || !navigator.onLine) return;
   const key = progressKey();
   if (checkingGroupDays.has(key)) return;
-  const { unlocked, groupDays } = store.progress(key);
+  const { unlocked, dailyPending } = store.progress(key);
   if (Object.hasOwn(unlocked, 'cria')) return;
-  const closed = groupDays.filter(({ date }) => date < today());
+  const closed = dailyPending.filter((day) => day.date < today() && store.boolean(ownedDayKey(key, day), false));
   if (!closed.length) return;
   checkingGroupDays.add(key);
   try {
@@ -992,13 +1119,16 @@ async function checkGroupDays() {
       }
       if (!Array.isArray(rows) || !rows.every((e) => isScore(e) && e.level === day.level && e.room === day.room && e.seed === day.date)) continue;
       const progress = store.progress(key);
-      const updated = { ...progress, groupDays: progress.groupDays.filter((saved) => !sameGroupDay(day, saved)) };
-      const won = rows.length >= 2 && rows[0].playerId === playerId && progressKey(rows[0].name) === progressKey(day.name);
+      const id = pendingId(day);
+      const updated = { ...progress, dailyPending: progress.dailyPending.filter((saved) => pendingId(saved) !== id) };
+      const won = rows.length >= 2 && rows[0].playerId === playerId && progressKey(rows[0].name) === key;
+      store.remove(ownedDayKey(key, day));
       if (won) {
-        saveProgress(progress, award({ ...updated, groupDays: [] }, (a) => a.id === 'cria'), key);
+        updated.dailyChecked = [...new Set([...progress.dailyChecked, id])].sort();
+        saveProgress(progress, award(updated, (a) => a.id === 'cria'), key);
         break;
       }
-      store.set(key, updated);
+      saveProgress(progress, { progress: updated, fresh: [] }, key);
     }
   } finally {
     checkingGroupDays.delete(key);
@@ -1324,7 +1454,7 @@ async function copy(text, button) {
     await navigator.clipboard.writeText(text);
   } catch {
     const area = el('textarea', { readonly: '' }, text);
-    document.body.append(area);
+    (button.closest('dialog[open]') ?? document.body).append(area);
     area.select();
     const copied = document.execCommand('copy');
     area.remove();
@@ -1345,6 +1475,8 @@ function queueScore(entry) {
 function publishBoard() {
   if (!shareEntry || shareEntry.board || isDaily(shareEntry.seed)) return;
   shareEntry.board = true;
+  store.set('scores', store.scores('scores').map((score) => score.id === shareEntry.id ? { ...score, board: true } : score));
+  queueProfileSync();
   queueScore(shareEntry);
 }
 
@@ -1410,8 +1542,10 @@ function showGroup() {
 }
 
 function setRoom(code) {
+  if (room !== code) markProfileField('roomAt');
   room = code;
   store.set('room', room);
+  queueProfileSync();
   showRanking();
 }
 
@@ -1474,7 +1608,7 @@ function win() {
   }
   recent.push(entry);
   prepareShare(entry);
-  store.set('scores', [...store.scores('scores'), entry].slice(-300));
+  store.set('scores', [entry, ...store.scores('scores')].sort((a, b) => scoreAt(b) - scoreAt(a)).slice(0, 300));
   queueScore(entry);
 
   const progress = loadProgress();
@@ -1595,7 +1729,7 @@ async function showRanking() {
   } catch {
     offline = true;
     entries = selectScores(store.scores('scores'), query);
-    source = `Sem conexão com o servidor: só as partidas deste aparelho${query.seed ? ` — ${boardName({ level: query.mode, seed: query.seed })}` : ''}`;
+    source = `Sem conexão com o servidor: histórico salvo neste aparelho${query.seed ? ` — ${boardName({ level: query.mode, seed: query.seed })}` : ''}`;
   }
   if (request !== rankRequest) return;
   $('rank-source').textContent = entries.length ? source : `${source} — ${offline ? 'nenhuma partida salva neste aparelho ainda.' : 'ninguém por aqui ainda. Seja o primeiro!'}`;
@@ -1671,11 +1805,15 @@ $('name-form').addEventListener('submit', (event) => {
     $('name-input').reportValidity();
     return;
   }
-  if (value !== name) clearToasts();
+  if (value !== name) {
+    clearToasts();
+    markProfileField('nameAt');
+  }
   name = value;
   store.set('name', name);
   $('player').textContent = `👤 ${name}`;
   recordVisit();
+  queueProfileSync();
   dialog.close();
   show(view);
 });
@@ -1720,6 +1858,174 @@ $('vibrate').addEventListener('change', (event) => {
   vibrate = event.target.checked;
   store.set('vibrate', vibrate);
 });
+
+let syncKey = store.text('syncKey');
+let pair = null;
+let pairTimer;
+let profileTimer;
+let profileFlight = Promise.resolve();
+let pairBusy = false;
+
+function markProfileField(field) {
+  store.set(field, Math.max(Date.now(), store.stamp(field) + 1));
+}
+
+function gatherProfile() {
+  return mergeProfile({
+    name, nameAt: store.stamp('nameAt'), room, roomAt: store.stamp('roomAt'),
+    scores: store.scores('scores'), progressByName: store.progressByName(),
+  });
+}
+
+function paintSync(message) {
+  const linked = isSyncKey(syncKey);
+  for (const id of ['sync-now', 'sync-unlink']) $(id).hidden = !linked;
+  $('sync-claim').hidden = linked;
+  $('sync-pair').disabled = pairBusy;
+  $('sync-connect').disabled = pairBusy;
+  $('sync-unlink').disabled = pairBusy;
+  const active = pair && pair.expiresAt > Date.now();
+  $('sync-code').hidden = !active;
+  $('sync-copy').hidden = !active;
+  if (active) $('sync-code').textContent = `${pair.code} · válido por 10 minutos após gerar`;
+  if (message !== undefined) $('sync-status').textContent = message;
+}
+
+async function postSync(path, payload) {
+  const response = await fetch(`${API_BASE}api/sync${path}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+    signal: AbortSignal.timeout?.(10_000),
+  });
+  if (!response.ok) {
+    const messages = { 404: 'Código inválido ou expirado.', 413: 'Histórico grande demais para sincronizar.', 429: 'Muitas tentativas. Aguarde e tente novamente.' };
+    throw new Error(messages[response.status] || 'Não foi possível sincronizar. Tente novamente.');
+  }
+  return response.json();
+}
+
+function applyProfile(profile) {
+  const nicknameChanged = name !== profile.name;
+  if (nicknameChanged) clearToasts();
+  if (room !== profile.room) rankScope = profile.room ? 'group' : 'all';
+  name = profile.name;
+  room = profile.room;
+  store.set('name', name);
+  store.set('nameAt', profile.nameAt);
+  store.set('room', room);
+  store.set('roomAt', profile.roomAt);
+  const saved = new Map(store.scores('scores').map((score) => [score.id, score]));
+  store.set('scores', profile.scores.map((score) => ({ ...saved.get(score.id), ...score })));
+  for (const [nickname, progress] of Object.entries(profile.progressByName)) store.set(progressKey(nickname), progress);
+  $('player').textContent = name ? `👤 ${name}` : '👤';
+  if (nicknameChanged && name && dialog.open) dialog.close();
+  recordVisit();
+  if (view === 'trophies') showTrophies();
+  if (view === 'ranking') showRanking();
+}
+
+function syncProfile() {
+  clearTimeout(profileTimer);
+  const key = syncKey;
+  const run = profileFlight.catch(() => {}).then(async () => {
+    if (!isSyncKey(key) || key !== syncKey) return false;
+    if (!navigator.onLine) {
+      paintSync('Aparelho vinculado · sem conexão.');
+      return false;
+    }
+    paintSync('Sincronizando…');
+    try {
+      const { profile } = await postSync('', { syncKey: key, profile: gatherProfile() });
+      if (key !== syncKey) return false;
+      if (!isObject(profile)) throw new Error('Resposta de sincronização inválida.');
+      const local = gatherProfile();
+      const merged = mergeProfile(local, profile);
+      if (JSON.stringify(merged) !== JSON.stringify(local)) applyProfile(merged);
+      if (JSON.stringify(merged) !== JSON.stringify(profile)) queueProfileSync();
+      paintSync('Aparelho vinculado · histórico sincronizado.');
+      return true;
+    } catch (error) {
+      if (key === syncKey) paintSync(error.message);
+      return false;
+    }
+  });
+  profileFlight = run;
+  return run;
+}
+
+function queueProfileSync() {
+  if (!isSyncKey(syncKey)) return;
+  clearTimeout(profileTimer);
+  profileTimer = setTimeout(syncProfile, 350);
+}
+
+function linkKey(key) {
+  syncKey = key;
+  store.set('syncKey', key);
+}
+
+$('sync-pair').addEventListener('click', async () => {
+  if (pairBusy) return;
+  pairBusy = true;
+  paintSync('Preparando código…');
+  try {
+    if (!navigator.onLine) throw new Error('Conecte-se à internet para gerar o código.');
+    if (!isSyncKey(syncKey)) {
+      const key = btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(32))))
+        .replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+      linkKey(key);
+    }
+    if (!await syncProfile()) return;
+    pair = await postSync('/pair', { syncKey });
+    clearTimeout(pairTimer);
+    pairTimer = setTimeout(() => {
+      pair = null;
+      paintSync('Código expirado. Gere outro para conectar um aparelho.');
+    }, Math.max(0, pair.expiresAt - Date.now()));
+    paintSync('Insira este código nos Ajustes do outro aparelho.');
+  } catch (error) {
+    paintSync(error.message);
+  } finally {
+    pairBusy = false;
+    paintSync();
+  }
+});
+
+$('sync-copy').addEventListener('click', () => {
+  if (pair && pair.expiresAt > Date.now()) copy(pair.code, $('sync-copy'));
+});
+$('sync-claim').addEventListener('submit', async (event) => {
+  event.preventDefault();
+  if (pairBusy || isSyncKey(syncKey)) return;
+  pairBusy = true;
+  paintSync('Conectando…');
+  try {
+    if (!navigator.onLine) throw new Error('Conecte-se à internet para usar o código.');
+    const { syncKey: key } = await postSync('/claim', { code: $('sync-input').value });
+    if (!isSyncKey(key)) throw new Error('Resposta de sincronização inválida.');
+    linkKey(key);
+    $('sync-input').value = '';
+    await syncProfile();
+  } catch (error) {
+    paintSync(error.message);
+  } finally {
+    pairBusy = false;
+    paintSync();
+  }
+});
+$('sync-now').addEventListener('click', () => syncProfile());
+$('sync-unlink').addEventListener('click', () => {
+  if (pairBusy) return;
+  syncKey = '';
+  store.remove('syncKey');
+  pair = null;
+  clearTimeout(pairTimer);
+  clearTimeout(profileTimer);
+  paintSync('Este aparelho não está vinculado.');
+});
+paintSync(isSyncKey(syncKey) ? 'Aparelho vinculado.' : 'Este aparelho não está vinculado.');
+
 $('settings').addEventListener('click', () => {
   drag = null;
   settings.showModal();
@@ -1805,6 +2111,7 @@ feedback.addEventListener('close', () => {
 });
 window.addEventListener('online', () => {
   sync().catch(() => {});
+  queueProfileSync();
   checkGroupDays();
 });
 
@@ -1815,6 +2122,7 @@ function start() {
   const join = Boolean(invited)
     && (!room || room === invited || window.confirm(`Este link é do grupo ${invited}. Sair do grupo ${room} e entrar nele?`));
   if (join) {
+    if (room !== invited) markProfileField('roomAt');
     room = invited;
     rankScope = 'group';
     store.set('room', room);
@@ -1837,6 +2145,7 @@ if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
 }
 if (name) $('player').textContent = `👤 ${name}`;
 sync().catch(() => {});
+queueProfileSync();
 if (!name) askName();
 function scheduleDayChange() {
   const untilMidnight = DAY_MS - (Date.now() - BRASILIA_OFFSET_MS) % DAY_MS;
