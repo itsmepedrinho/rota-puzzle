@@ -396,7 +396,7 @@ textarea { text-align: left; resize: vertical; }
     </section>
   </main>
 
-  <footer><button type="button" id="feedback-open">Enviar sugestão</button> · <span id="version">v9</span></footer>
+  <footer><button type="button" id="feedback-open">Enviar sugestão</button> · <span id="version">v10</span></footer>
 
   <div id="toast" role="status" aria-live="polite"></div>
 
@@ -686,21 +686,32 @@ const ACHIEVEMENTS = [
   { id: 'mestre', icon: '👑', name: 'Trem Expresso', text: 'Complete uma partida Difícil em menos de 10 segundos, sem dicas.', g: 75, test: (s, r) => r.level === 'dificil' && r.time < 10000 && !r.hints },
   { id: 'apartamento', icon: '🏢', name: 'Criado em Apartamento', text: 'Utilize a sua primeira dica.', g: 5, test: (s, r) => r.hints > 0 },
   { id: 'x1', icon: '🤝', name: 'Bora Pro X1?', text: 'Compartilhe seu tempo com alguém no WhatsApp.', g: 5 },
-  { id: 'cria', icon: '🏆', name: 'Aqui Eu Sou Cria', text: 'Termine o dia com o menor tempo entre os participantes do grupo.', g: 15 },
+  { id: 'cria', icon: '🏆', name: 'Aqui Eu Sou Cria', text: 'Termine o dia com o menor tempo entre os participantes do grupo. O grupo deve ter pelo menos três participantes.', g: 15 },
   { id: 'integracao', icon: '🚇', name: 'Integração Apertada', text: 'Complete uma partida Difícil em menos de 10 segundos, sem voltar nenhuma casa e sem dicas.', g: 150, test: (s, r) => r.level === 'dificil' && r.time < 10000 && !r.backtracked && !r.hints },
   { id: 'labuta', icon: '💼', name: 'Labuta Cotidiana', text: 'Entre no jogo por 5 dias seguidos.', g: 50, days: 5 },
   { id: 'adiantamento', icon: '💵', name: 'Adiantamento Humilde', text: 'Entre no jogo por 15 dias seguidos.', g: 100, days: 15 },
   { id: 'quintodia', icon: '💰', name: 'Quinto Dia Útil', text: 'Entre no jogo por 30 dias seguidos.', g: 200, days: 30 },
   { id: 'ferias', icon: '🏖️', name: 'Saquarema, Arraial, Búzios ou Paraty?', text: 'Entre no jogo por 365 dias seguidos.', g: 1000, days: 365 },
+  { id: 'baldeacao', icon: '🔄', name: 'Baldeação', text: 'Complete uma partida Fácil, uma Média e uma Difícil no mesmo dia.', g: 20 },
+  { id: 'cafezinho', icon: '☕', name: 'Cafezinho com Pão na Chapa', text: 'Complete uma partida entre 4h e 6h da manhã.', g: 15 },
+  { id: 'saideira', icon: '🌙', name: 'Saideira', text: 'Complete uma partida entre 23h e 1h.', g: 15 },
+  { id: 'sentado', icon: '💺', name: 'Sentado', text: 'Complete 5 partidas seguidas sem usar dica.', g: 30 },
+  { id: 'pontoemdia', icon: '📅', name: 'Ponto em Dia', text: 'Complete o Desafio do dia em 10 dias diferentes.', g: 50 },
+  { id: 'donodalinha', icon: '🚆', name: 'Dono da Linha', text: 'Complete 100 partidas.', g: 100 },
+  { id: 'lixoLuxo', icon: '♻️', name: 'Do Lixo ao Luxo', text: 'Termine um dia em último no grupo e, no dia seguinte, faça o menor tempo no mesmo nível.', g: 25 },
 ];
 
 const emptyProgress = () => ({
-  stats: { total: 0, facil: 0, medio: 0, dificil: 0, aleatorio: 0 },
+  stats: { total: 0, facil: 0, medio: 0, dificil: 0, aleatorio: 0, noHintStreak: 0, noHintAt: 0 },
   unlocked: {},
   streak: { current: 0, best: 0, lastDate: '' },
   days: [],
   dailyPending: [],
   dailyChecked: [],
+  levelsByDay: {},
+  dailyDays: [],
+  groupLastDays: [],
+  groupFirstDays: [],
 });
 
 function award(progress, qualifies, now = Date.now()) {
@@ -711,13 +722,29 @@ function award(progress, qualifies, now = Date.now()) {
   return { progress: { ...progress, unlocked }, fresh };
 }
 
+const previousDay = (day) => isoDay(Date.parse(day) - DAY_MS);
+const hasGroupAchievement = (progress, id) => Object.hasOwn(progress.unlocked, id);
+const groupAchievementsDone = (progress) => hasGroupAchievement(progress, 'cria') && hasGroupAchievement(progress, 'lixoLuxo');
+
+function qualifiesHistory(id, progress) {
+  if (id === 'baldeacao') return Object.values(progress.levelsByDay).some((levels) => levels.length === 3);
+  if (id === 'pontoemdia') return progress.dailyDays.length >= 10;
+  if (id === 'donodalinha') return progress.stats.total >= 100;
+  if (id === 'sentado') return progress.stats.noHintStreak >= 5;
+  if (id === 'lixoLuxo') {
+    const last = new Set(progress.groupLastDays.map(pendingId));
+    return progress.groupFirstDays.some((day) => last.has(pendingId({ ...day, date: previousDay(day.date) })));
+  }
+  return false;
+}
+
 function registerVisit(progress, now = Date.now()) {
   const day = today(new Date(now));
   const days = progress.days.includes(day) ? progress.days : [...progress.days, day].sort();
   const streak = streakFromDays(days, progress.streak.best);
   return award(
     days === progress.days ? progress : { ...progress, days, streak },
-    (a) => a.days !== undefined && streak.best >= a.days,
+    (a) => (a.days !== undefined && streak.best >= a.days) || qualifiesHistory(a.id, progress),
     now,
   );
 }
@@ -728,7 +755,18 @@ function registerWin(progress, result, now = Date.now()) {
   stats.total++;
   stats[result.level]++;
   if (result.mode === 'aleatorio') stats.aleatorio++;
-  const win = award({ ...visit.progress, stats }, (a) => a.test?.(stats, result), now);
+  stats.noHintStreak = result.hints ? 0 : stats.noHintStreak + 1;
+  stats.noHintAt = Math.max(now, stats.noHintAt + 1);
+  const day = today(new Date(now));
+  const hour = new Date(now - BRASILIA_OFFSET_MS).getUTCHours();
+  const levelsByDay = mergeLevelDays(visit.progress.levelsByDay, { [day]: [result.level] });
+  const dailyDays = isProfileDay(result.seed) ? uniqueDays([...visit.progress.dailyDays, result.seed]) : visit.progress.dailyDays;
+  const midnight = now - ((now - BRASILIA_OFFSET_MS) % DAY_MS);
+  const lateStart = hour >= 23 ? midnight + 23 * 3_600_000 : midnight - 3_600_000;
+  const played = { ...visit.progress, stats, levelsByDay, dailyDays };
+  const win = award(played, (a) => a.test?.(stats, result) || qualifiesHistory(a.id, played)
+    || (a.id === 'cafezinho' && hour >= 4 && hour < 6)
+    || (a.id === 'saideira' && (hour >= 23 || hour < 1) && result.startedAt >= lateStart && result.startedAt <= now), now);
   return { progress: win.progress, fresh: [...visit.fresh, ...win.fresh] };
 }
 
@@ -809,7 +847,7 @@ function selectScores(entries, { mode, room, seed }) {
   const sorted = entries
     .filter((e) => (seed ? e.seed === seed && e.level === mode : e.mode === mode) && (!room || e.room === room))
     .sort(compareScores);
-  return (seed && isDaily(seed) ? bestPerPlayer(sorted) : sorted).slice(0, 20);
+  return (seed && isDaily(seed) ? bestPerPlayer(sorted) : sorted).slice(0, room ? 20 : 10);
 }
 
 // o que sai do servidor: identificadores só nas linhas de quem pergunta, e o grupo só se foi o consultado
@@ -828,7 +866,7 @@ const isScore = (e) =>
 
 // BEGIN SYNC PROFILE
 const SYNC_STATS = ['total', 'facil', 'medio', 'dificil', 'aleatorio'];
-const SYNC_ACHIEVEMENTS = ['primeira', 'facil', 'medio', 'dificil', 'relampago', 'perfeito', 'cabeca', 'sorte', 'frequente', 'mestre', 'apartamento', 'x1', 'cria', 'integracao', 'labuta', 'adiantamento', 'quintodia', 'ferias'];
+const SYNC_ACHIEVEMENTS = ['primeira', 'facil', 'medio', 'dificil', 'relampago', 'perfeito', 'cabeca', 'sorte', 'frequente', 'mestre', 'apartamento', 'x1', 'cria', 'integracao', 'labuta', 'adiantamento', 'quintodia', 'ferias', 'baldeacao', 'cafezinho', 'saideira', 'sentado', 'pontoemdia', 'donodalinha', 'lixoLuxo'];
 const PROFILE_DAY_MS = 86_400_000;
 const isSyncKey = (value) => typeof value === 'string' && /^[A-Za-z0-9_-]{43}$/.test(value);
 const validStamp = (value) => Number.isSafeInteger(value) && value >= 0 && value <= 8_640_000_000_000_000;
@@ -880,8 +918,27 @@ function mergePending(a, b, checked) {
   return [...joined.values()].sort((x, y) => compareText(pendingId(x), pendingId(y)));
 }
 
+function mergeLevelDays(a, b) {
+  const days = new Map();
+  for (const source of [a, b]) {
+    if (!source || typeof source !== 'object' || Array.isArray(source)) continue;
+    for (const [day, levels] of Object.entries(source)) {
+      if (!isProfileDay(day) || !Array.isArray(levels)) continue;
+      const all = new Set([...(days.get(day) ?? []), ...levels.filter((level) => hasTextKey(LEVELS, level))]);
+      if (all.size) days.set(day, [...all].sort());
+    }
+  }
+  return Object.fromEntries([...days].sort(([x], [y]) => compareText(x, y)));
+}
+
+const mergeGroupResults = (a, b) => mergePending(a, b, new Set()).map(({ date, level, room }) => ({ date, level, room }));
+
 function mergeProgress(a = {}, b = {}) {
   const stats = Object.fromEntries(SYNC_STATS.map((id) => [id, Math.max(countOf(a.stats?.[id]), countOf(b.stats?.[id]))]));
+  const aAt = stampOf(a.stats?.noHintAt), bAt = stampOf(b.stats?.noHintAt);
+  stats.noHintAt = Math.max(aAt, bAt);
+  const aRun = countOf(a.stats?.noHintStreak), bRun = countOf(b.stats?.noHintStreak);
+  stats.noHintStreak = aAt === bAt ? (aAt ? Math.min(aRun, bRun) : Math.max(aRun, bRun)) : aAt > bAt ? aRun : bRun;
   const unlocked = {};
   for (const id of SYNC_ACHIEVEMENTS) {
     const dates = [a.unlocked?.[id], b.unlocked?.[id]].filter(validStamp);
@@ -896,7 +953,11 @@ function mergeProgress(a = {}, b = {}) {
       return extra === undefined && isProfileDay(date) && Object.hasOwn(LEVELS, level) && isRoom(room);
     }));
   const dailyPending = mergePending(a.dailyPending ?? a.groupDays, b.dailyPending ?? b.groupDays, checked);
-  return { stats, unlocked, days, streak, dailyPending, dailyChecked: [...checked].sort() };
+  const levelsByDay = mergeLevelDays(a.levelsByDay, b.levelsByDay);
+  const dailyDays = uniqueDays([a.dailyDays, b.dailyDays].flatMap((dates) => Array.isArray(dates) ? dates : []));
+  const groupLastDays = mergeGroupResults(a.groupLastDays, b.groupLastDays);
+  const groupFirstDays = mergeGroupResults(a.groupFirstDays, b.groupFirstDays);
+  return { stats, unlocked, days, streak, dailyPending, dailyChecked: [...checked].sort(), levelsByDay, dailyDays, groupLastDays, groupFirstDays };
 }
 
 const scoreAt = ({ id, date }) => stampOf((typeof date === 'string' && Date.parse(date)) || parseInt(id.split('-')[0], 36));
@@ -941,18 +1002,38 @@ function mergeProfile(a = {}, b = {}) {
 // END SYNC PROFILE
 
 // Leitura tolerante: qualquer dado salvo fora do formato vira o valor padrão.
+const STORE_PREFIX = 'rota:';
+const LEGACY_PREFIX = 'zip:';
+
 function createStore(getStorage) {
+  const keysOf = (storage) => Array.from({ length: storage.length }, (_, i) => storage.key(i));
   const get = (key) => {
     try {
-      return JSON.parse(getStorage().getItem(`zip:${key}`));
+      const storage = getStorage();
+      return JSON.parse(storage.getItem(STORE_PREFIX + key) ?? storage.getItem(LEGACY_PREFIX + key));
     } catch {
       return null;
     }
   };
   return {
+    migrate() {
+      try {
+        const storage = getStorage();
+        for (const key of keysOf(storage)) {
+          if (!key?.startsWith(LEGACY_PREFIX)) continue;
+          const destination = STORE_PREFIX + key.slice(LEGACY_PREFIX.length);
+          const value = storage.getItem(key);
+          if (value === null) continue;
+          if (storage.getItem(destination) === null) storage.setItem(destination, value);
+          storage.removeItem(key);
+        }
+      } catch {
+        // a próxima abertura tenta migrar novamente
+      }
+    },
     set(key, value) {
       try {
-        getStorage().setItem(`zip:${key}`, JSON.stringify(value));
+        getStorage().setItem(STORE_PREFIX + key, JSON.stringify(value));
       } catch {
         // armazenamento indisponível (ex.: modo privado)
       }
@@ -967,7 +1048,9 @@ function createStore(getStorage) {
     },
     remove(key) {
       try {
-        getStorage().removeItem(`zip:${key}`);
+        const storage = getStorage();
+        storage.removeItem(LEGACY_PREFIX + key);
+        storage.removeItem(STORE_PREFIX + key);
       } catch {
         // armazenamento indisponível
       }
@@ -977,11 +1060,11 @@ function createStore(getStorage) {
     },
     progressByName() {
       try {
-        const prefix = 'zip:progress:';
         const storage = getStorage();
-        const keys = Array.from({ length: storage.length }, (_, i) => storage.key(i));
-        return Object.fromEntries(keys.filter((key) => key?.startsWith(prefix) && key.length > prefix.length)
-          .map((key) => [key.slice(prefix.length), this.progress(key.slice(4))]));
+        const keys = [...new Set(keysOf(storage).flatMap((key) => [STORE_PREFIX, LEGACY_PREFIX]
+          .filter((prefix) => key?.startsWith(prefix + 'progress:')).map((prefix) => key.slice(prefix.length))))];
+        return Object.fromEntries(keys.filter((key) => key.length > 'progress:'.length)
+          .map((key) => [key.slice('progress:'.length), this.progress(key)]));
       } catch {
         return {};
       }
@@ -1013,6 +1096,7 @@ const hintButton = $('hint');
 const settings = $('settings-dialog');
 
 const store = createStore(() => localStorage);
+store.migrate();
 if (store.text('resetVersion') !== 'v8') store.set('resetVersion', 'v8');
 
 const newId = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
@@ -1031,6 +1115,7 @@ let puzzle;
 let path = [];
 let cells = [];
 let playedMs = 0;
+let startedAt;
 let runningSince = null;
 let paused = false;
 let view = 'game';
@@ -1089,7 +1174,7 @@ function recordVisit() {
 const ownedDayKey = (key, day) => `own:${key}:${pendingId(day)}`;
 
 function rememberGroupDay(progress, entry, now) {
-  if (!entry.room || entry.seed !== today(new Date(now)) || Object.hasOwn(progress.unlocked, 'cria')) return progress;
+  if (!entry.room || entry.seed !== today(new Date(now)) || groupAchievementsDone(progress)) return progress;
   const day = { date: entry.seed, level: entry.level, room: entry.room, name: entry.name };
   store.set(ownedDayKey(progressKey(), day), true);
   return { ...progress, dailyPending: mergePending(progress.dailyPending, [day], new Set(progress.dailyChecked)) };
@@ -1101,34 +1186,41 @@ async function checkGroupDays() {
   if (!name || !navigator.onLine) return;
   const key = progressKey();
   if (checkingGroupDays.has(key)) return;
-  const { unlocked, dailyPending } = store.progress(key);
-  if (Object.hasOwn(unlocked, 'cria')) return;
+  const profile = store.progress(key);
+  if (groupAchievementsDone(profile)) return;
+  const { dailyPending } = profile;
   const closed = dailyPending.filter((day) => day.date < today() && store.boolean(ownedDayKey(key, day), false));
   if (!closed.length) return;
   checkingGroupDays.add(key);
   try {
     for (const day of closed) {
-      const query = new URLSearchParams({ mode: day.level, room: day.room, seed: day.date, playerId, order: 'time' });
-      let rows;
+      const query = new URLSearchParams({ mode: day.level, room: day.room, seed: day.date, playerId, order: 'placement' });
+      let result;
       try {
         const response = await fetch(`${API_BASE}api/ranking?${query}`, { signal: AbortSignal.timeout?.(4000) });
         if (!response.ok) continue;
-        rows = await response.json();
+        result = await response.json();
       } catch {
         continue;
       }
-      if (!Array.isArray(rows) || !rows.every((e) => isScore(e) && e.level === day.level && e.room === day.room && e.seed === day.date)) continue;
+      if (!Number.isSafeInteger(result?.participants) || result.participants < 0 || !Array.isArray(result.placements)
+        || !result.placements.every((p) => typeof p?.name === 'string' && Number.isSafeInteger(p.position)
+          && p.position >= 1 && p.position <= result.participants)) continue;
       const progress = store.progress(key);
       const id = pendingId(day);
       const updated = { ...progress, dailyPending: progress.dailyPending.filter((saved) => pendingId(saved) !== id) };
-      const won = rows.length >= 2 && rows[0].playerId === playerId && progressKey(rows[0].name) === key;
+      const position = result.placements.find((p) => progressKey(p.name) === key)?.position;
+      const won = position === 1;
       store.remove(ownedDayKey(key, day));
-      if (won) {
+      if (position !== undefined) {
         updated.dailyChecked = [...new Set([...progress.dailyChecked, id])].sort();
-        saveProgress(progress, award(updated, (a) => a.id === 'cria'), key);
-        break;
       }
-      saveProgress(progress, { progress: updated, fresh: [] }, key);
+      if (won) updated.groupFirstDays = mergeGroupResults(progress.groupFirstDays, [day]);
+      if (result.participants >= 3 && position === result.participants) {
+        updated.groupLastDays = mergeGroupResults(progress.groupLastDays, [day]);
+      }
+      saveProgress(progress, award(updated, (a) => (a.id === 'cria' && result.participants >= 3 && won)
+        || (a.id === 'lixoLuxo' && qualifiesHistory(a.id, updated))), key);
     }
   } finally {
     checkingGroupDays.delete(key);
@@ -1246,6 +1338,7 @@ function newMission(seed = newSeed(), fromLink = false) {
   clearInterval(ticker);
   runningSince = null;
   playedMs = 0;
+  startedAt = undefined;
   hints = 0;
   backtracked = false;
   const { label, size } = LEVELS[puzzle.level];
@@ -1261,6 +1354,7 @@ function newMission(seed = newSeed(), fromLink = false) {
 }
 
 function changed(hinted) {
+  if (path.length) startedAt ??= Date.now();
   render(hinted);
   const head = path[path.length - 1];
   const full = path.length === puzzle.size ** 2;
@@ -1579,6 +1673,10 @@ async function flushPending() {
       signal: AbortSignal.timeout?.(4000),
     });
     if (!response.ok && response.status !== 400 && response.status !== 413) throw new Error('servidor indisponível');
+    if (response.ok) {
+      recent.push(entry);
+      if (recent.length > 300) recent.shift();
+    }
     // se o tabuleiro foi compartilhado enquanto isso, a nova versão continua na fila
     store.set('pending', store.scores('pending').filter((e) => e.id !== entry.id || e.board !== entry.board));
   }
@@ -1599,20 +1697,20 @@ function win() {
   showTime();
   render();
 
-  const result = { mode, level: puzzle.level, time, hints, backtracked };
-  const entry = { id: newId(), playerId, name, mode, level: puzzle.level, time, hints, seed: puzzle.seed, ...(shared && { board: true }), ...(room && { room }) };
+  const now = Date.now();
+  const result = { mode, level: puzzle.level, time, hints, backtracked, seed: puzzle.seed, startedAt };
+  const entry = { id: newId(), playerId, name, mode, level: puzzle.level, time, hints, seed: puzzle.seed, date: new Date(now).toISOString(),
+    ...(shared && { board: true }), ...(room && { room }) };
   // caminho percorrido e comprovante de início, para o servidor conferir a partida
   if (startProof && startProof.seed === puzzle.seed && startProof.level === puzzle.level) {
     entry.path = [...path];
     if (startProof.token) entry.token = startProof.token;
   }
-  recent.push(entry);
   prepareShare(entry);
   store.set('scores', [entry, ...store.scores('scores')].sort((a, b) => scoreAt(b) - scoreAt(a)).slice(0, 300));
   queueScore(entry);
 
   const progress = loadProgress();
-  const now = Date.now();
   const win = registerWin(rememberGroupDay(progress, entry, now), result, now);
   const streak = showStreak(saveProgress(progress, win));
   const { fresh } = win;
@@ -1740,6 +1838,7 @@ async function showRanking() {
     const details = [
       entry.mode === 'aleatorio' ? LEVELS[entry.level].label : '',
       entry.hints ? `💡 ${plural(entry.hints, 'dica', 'dicas')}` : '',
+      rankingDate(entry),
     ].filter(Boolean).join(' · ');
     if (details) who.append(el('small', {}, details));
     row.append(el('span', { class: 'pos' }, ['🥇', '🥈', '🥉'][i] ?? `${i + 1}º`), who, el('b', {}, formatTime(entry.time, true)));
@@ -1748,6 +1847,10 @@ async function showRanking() {
 }
 
 const trophyDate = new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Sao_Paulo', day: '2-digit', month: '2-digit', year: 'numeric' });
+const rankingDate = (entry) => {
+  const date = typeof entry.date === 'string' ? Date.parse(entry.date) : scoreAt(entry);
+  return date > 0 && validStamp(date) ? trophyDate.format(date) : '';
+};
 
 function showTrophies() {
   const { unlocked } = loadProgress();
