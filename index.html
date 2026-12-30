@@ -1891,18 +1891,35 @@ function paintSync(message) {
   if (message !== undefined) $('sync-status').textContent = message;
 }
 
+const SYNC_OFFLINE = 'Sem conexão. Confira a internet e tente de novo.';
+const SYNC_FAILED = 'Não foi possível sincronizar. Tente novamente.';
+const SYNC_INVALID_RESPONSE = 'Resposta de sincronização inválida.';
+class SyncError extends Error {}
+const syncMessage = (error) => error instanceof SyncError ? error.message : SYNC_FAILED;
+
 async function postSync(path, payload) {
-  const response = await fetch(`${API_BASE}api/sync${path}`, {
+  if (!navigator.onLine) throw new SyncError(SYNC_OFFLINE);
+  const options = {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(payload),
     signal: AbortSignal.timeout?.(10_000),
-  });
+  };
+  let response;
+  try {
+    response = await fetch(`${API_BASE}api/sync${path}`, options);
+  } catch {
+    throw new SyncError(SYNC_OFFLINE);
+  }
   if (!response.ok) {
     const messages = { 404: 'Código inválido ou expirado.', 413: 'Histórico grande demais para sincronizar.', 429: 'Muitas tentativas. Aguarde e tente novamente.' };
-    throw new Error(messages[response.status] || 'Não foi possível sincronizar. Tente novamente.');
+    throw new SyncError(messages[response.status] || SYNC_FAILED);
   }
-  return response.json();
+  try {
+    return await response.json();
+  } catch (error) {
+    throw new SyncError(error instanceof SyntaxError ? SYNC_INVALID_RESPONSE : SYNC_OFFLINE);
+  }
 }
 
 function applyProfile(profile) {
@@ -1930,15 +1947,11 @@ function syncProfile() {
   const key = syncKey;
   const run = profileFlight.catch(() => {}).then(async () => {
     if (!isSyncKey(key) || key !== syncKey) return false;
-    if (!navigator.onLine) {
-      paintSync('Aparelho vinculado · sem conexão.');
-      return false;
-    }
     paintSync('Sincronizando…');
     try {
       const { profile } = await postSync('', { syncKey: key, profile: gatherProfile() });
       if (key !== syncKey) return false;
-      if (!isObject(profile)) throw new Error('Resposta de sincronização inválida.');
+      if (!isObject(profile)) throw new SyncError(SYNC_INVALID_RESPONSE);
       const local = gatherProfile();
       const merged = mergeProfile(local, profile);
       if (JSON.stringify(merged) !== JSON.stringify(local)) applyProfile(merged);
@@ -1946,7 +1959,7 @@ function syncProfile() {
       paintSync('Aparelho vinculado · histórico sincronizado.');
       return true;
     } catch (error) {
-      if (key === syncKey) paintSync(error.message);
+      if (key === syncKey) paintSync(syncMessage(error));
       return false;
     }
   });
@@ -1970,7 +1983,7 @@ $('sync-pair').addEventListener('click', async () => {
   pairBusy = true;
   paintSync('Preparando código…');
   try {
-    if (!navigator.onLine) throw new Error('Conecte-se à internet para gerar o código.');
+    if (!navigator.onLine) throw new SyncError(SYNC_OFFLINE);
     if (!isSyncKey(syncKey)) {
       const key = btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(32))))
         .replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
@@ -1985,7 +1998,7 @@ $('sync-pair').addEventListener('click', async () => {
     }, Math.max(0, pair.expiresAt - Date.now()));
     paintSync('Insira este código nos Ajustes do outro aparelho.');
   } catch (error) {
-    paintSync(error.message);
+    paintSync(syncMessage(error));
   } finally {
     pairBusy = false;
     paintSync();
@@ -2001,14 +2014,13 @@ $('sync-claim').addEventListener('submit', async (event) => {
   pairBusy = true;
   paintSync('Conectando…');
   try {
-    if (!navigator.onLine) throw new Error('Conecte-se à internet para usar o código.');
     const { syncKey: key } = await postSync('/claim', { code: $('sync-input').value });
-    if (!isSyncKey(key)) throw new Error('Resposta de sincronização inválida.');
+    if (!isSyncKey(key)) throw new SyncError(SYNC_INVALID_RESPONSE);
     linkKey(key);
     $('sync-input').value = '';
     await syncProfile();
   } catch (error) {
-    paintSync(error.message);
+    paintSync(syncMessage(error));
   } finally {
     pairBusy = false;
     paintSync();
